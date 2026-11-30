@@ -91,6 +91,7 @@ async function detailsGoLive(sh,o,shut){
   const q=s=>sh.querySelector(s),er=q('.pay-err'),go=q('.td-go'),say=m=>{er.textContent=m;er.hidden=false;};
   const nm=q('#tdName').value.trim().replace(/\s+/g,' '),em=q('#tdEm').value.trim(),tel=q('#tdTel').value.trim();
   if(nm.length>=2&&nameCheck(nm)==='blocked')return say(NAME_BLOCKED);
+  if(nm.length>=2&&!nameTwo(nm))return say(NAME_TWO);   /* a first name and a family name, as on every guest form (live-hold.js) */
   if(nm.length<2||!tel||!emailOk(em))return say('Add your full name, a mobile number and your email.');
   const ph=BUBL.phone.parse(tel,q('#tdCc').value);if(!ph.ok)return say(ph.reason);
   sh.__busy=true;go.disabled=true;const label=go.textContent;go.textContent='One moment';

@@ -100,14 +100,33 @@ function litColours(){
    column of light. In test and live mode those two are taken out of the venue view's picture, so only the table's own
    glow says which one is picked. Nothing in the venue view's own file is changed: its two shapes are lifted out of
    its scene from here, each time the venue view is loaded. */
+/* Sk, 30 Nov 2026: "Remove the invitation beam, the 'suggest' beam and the public-table beacons. Only a table's own
+   glow may highlight it (rule 3); public tables glow in the venue's colour." So the same is done for every shape the
+   venue view draws over a table, in the page's venue view and in the invitation's: the ring and column on a picked
+   or held table (in the invitation, the beam on the host's table), the ring and beam on the table the team helper
+   found, and the ring and column that rose from public tables. What is left is each table's own glow, which the
+   venue view already gives: "Your pick" green for a picked, held or host's table, and for a public table the glow it
+   has always had, in the colour the build gives public tables. */
 function plainPick(){
-  try{const w=dollFrame&&dollFrame.contentWindow;if(!w||w.__plainPick||!w.selRing||!w.selCol)return;
-    [w.selRing,w.selCol].forEach(o=>{if(o.parent)o.parent.remove(o);});w.__plainPick=true;}catch(_){}
+  document.querySelectorAll('iframe.doll-frame').forEach(f=>{
+    try{const w=f.contentWindow;if(!w||!w.selRing||!w.selCol||!w.BEAC)return;
+      const out=o=>{if(o&&o.parent)o.parent.remove(o);};
+      if(!w.__plainPick){[w.selRing,w.selCol,w.BEAC.col,w.BEAC.ring].forEach(out);w.__plainPick=true;}
+      /* the helper's ring and beam are made by the venue view the first time it is asked for one: lifted out then */
+      (w.spotObjs||[]).forEach(o=>{out(o.r);out(o.c);});}catch(_){}
+  });
 }
-window.addEventListener('message',e=>{if(e.data&&e.data.source==='ush-venue'&&dollFrame&&e.source===dollFrame.contentWindow)plainPick();},true);
+window.addEventListener('message',e=>{if(e.data&&e.data.source==='ush-venue')plainPick();},true);
+/* The table the team helper found has no beam now, so it is shown by its own glow and seats in the "Your pick" green,
+   through the venue view's own colouring of a table (the one public tables use). The green is the venue view's own,
+   read from it. A public table keeps its own colour. */
+let suggId=null;
+function pickGreen(){try{const w=dollFrame.contentWindow;return typeof w.TONE_SEL==='number'?'#'+w.TONE_SEL.toString(16).padStart(6,'0'):null;}catch(_){return null;}}
+function seatsNow(){const m=litNow()?litColours():{},g=suggId&&pickGreen();if(g)m[suggId]=g;return Object.assign(m,seatsAsSent);}
 window.dollPost=function(m){
   plainPick();
-  if(m&&m.cmd==='social'){seatsAsSent=m.map||{};if(litNow()){coloured=true;m=Object.assign({},m,{map:Object.assign(litColours(),seatsAsSent)});}}
+  if(m&&m.cmd==='suggest'){suggId=m.id||null;const r=postAsBuilt.call(this,m);postAsBuilt.call(this,{cmd:'social',map:seatsNow()});[0,60,250,800].forEach(ms=>setTimeout(plainPick,ms));return r;}
+  if(m&&m.cmd==='social'){seatsAsSent=m.map||{};if(litNow())coloured=true;if(litNow()||suggId)m=Object.assign({},m,{map:seatsNow()});}
   return postAsBuilt.call(this,m);
 };
 const syncAsBuilt=window.syncBudget;
