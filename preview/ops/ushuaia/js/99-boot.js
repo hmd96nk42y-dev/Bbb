@@ -8,7 +8,7 @@ function boot(){
   let lw=window.innerWidth;window.addEventListener('resize',()=>{const w=window.innerWidth;if((w>=900)!==(lw>=900)){lw=w;layout();}else if(UI.tab==='floor'||UI.atlas==='floor'){lw=w;}});
   setInterval(tick,1000);
   /* the offline helper sits next to this file. It only controls this page, never the other builds in the folder */
-  try{const pg=location.pathname.split('/').pop();if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window&&/\.html?$/i.test(pg))
-    navigator.serviceWorker.register('ushuaia-ops-sw.js?page='+encodeURIComponent(decodeURIComponent(pg)),{scope:'./'+pg}).catch(()=>{});}catch(_){}
+  /* (the build asked the browser for 'ushuaia-ops-sw.js' here, to work offline. That file was never made, so the
+     request failed on every load. Working offline is not built: nothing is asked for until it is.) */
 }
 window.OPS_START=boot;   /* called by ops/engine/boot.js once every file is here */

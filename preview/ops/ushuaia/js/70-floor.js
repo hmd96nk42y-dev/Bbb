@@ -13,8 +13,7 @@ const shortId=id=>{const m=id.match(/^([A-Z])([A-Z])0*(\d+)$/);return m?m[2]+m[3
 function tRot(T){if(T.grp==='bs')return T.o==='c'?90:T.o==='d'?(T.x<0?-45:45):0;if(T.grp==='silver')return T.x<0?45:-45;return 0;}
 function secBox(k){const ts=W.tables.filter(T=>T.sec===k);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;ts.forEach(T=>{x0=Math.min(x0,T.x);x1=Math.max(x1,T.x);y0=Math.min(y0,FY(T.z));y1=Math.max(y1,FY(T.z));});return {x:x0-24,y:y0-22,w:x1-x0+48,h:y1-y0+44,cx:(x0+x1)/2,cy:(y0+y1)/2};}
 const GA_Z=[['pit',-108,690,216,76],['front',-112,560,224,128],['mid',-112,360,224,198],['back',-112,152,224,206],['plaza',-100,0,200,150]];
-const ZONES={pit:{l:'Pit',s:'Pit',sec:14,bars:'Pit bar, two stations',who:'VIP standing'},front:{l:'Front floor',s:'Front',sec:18,bars:'North and south bars',who:'Early entry and Second wave'},
-  mid:{l:'Mid floor',s:'Mid',sec:12,bars:'Centre bar',who:'Early entry and Second wave'},back:{l:'Back floor',s:'Back',sec:10,bars:'Back bars, two',who:'Second wave and door tickets'},plaza:{l:'Entry plaza',s:'Plaza',sec:18,bars:'Plaza kiosks',who:'Everyone arriving through Gates 1 to 3'}};
+const ZONES=CFG.ZONES;   /* the floor's open areas; the demo's own figures for them are in demo-data.js */
 const canTables=()=>UI.role==='owner'||UI.role==='host';
 const priceBand=v=>v>=60000?5:v>=30000?4:v>=15000?3:v>=10000?2:1;
 function medDel(b,t){const d=b.orders.filter(o=>o.del>o.at&&o.del<=t).map(o=>(o.del-o.at)/MIN).sort((a,c)=>a-c);return d.length?d[Math.floor(d.length/2)]:null;}
@@ -150,7 +149,7 @@ const Floor={v:{k:1,tx:0,ty:0},fitK:.5,el:null,
   /* ---------- zone data, drawn in the empty floor space ---------- */
   paintOver(s,p){const ov=$('#flOver',this.host);if(!ov)return;const zd=null,F=UI.floor;
     GA_Z.forEach(a=>{const el=$('.zl[data-z="'+a[0]+'"]',ov),Z=ZONES[a[0]],inc=p==='pre'?0:W.incidents.filter(x=>x.at<=s.t&&x.zone===Z.l).length;
-      const h='<b>'+Z.s+'</b>'+(inc?'<em class="warn">'+inc+' logged</em>':'<em>'+Z.sec+' security</em>');
+      const h='<b>'+Z.s+'</b>'+(inc?'<em class="warn">'+inc+' logged</em>':Z.sec==null?'':'<em>'+Z.sec+' security</em>');
       if(el._h!==h){el.innerHTML=h;el._h=h;}});
     const lg=$('#flDock',this.host);if(lg&&lg.style.visibility!==(F.zone?'hidden':'')){lg.style.visibility=F.zone?'hidden':'';this.dock();}
     const card=$('#zCard',ov);if(!F.zone){if(card.style.display!=='none'){card.style.display='none';card._h='';}this.placeOver();return;}
@@ -206,7 +205,7 @@ const Floor={v:{k:1,tx:0,ty:0},fitK:.5,el:null,
 };
 function zoneCard(id,s,p,zd){const Z=ZONES[id],t=s.t,inc=W.incidents.filter(x=>x.at<=t&&(x.zone===Z.l||(id==='plaza'&&/Gate/.test(x.zone))||(id==='pit'&&x.zone==='Pit')));
   let h='<div class="zc-h"><b>'+Z.l+'</b><button class="sh-x" data-act="zClose" aria-label="Close">'+I('x',18)+'</button></div>';
-  const kv=[['For',Z.who],['Security',String(Z.sec)+(p==='pre'?' planned':' posted')],['Bars',Z.bars]];
+  const kv=Z.sec==null?[]:[['For',Z.who],['Security',String(Z.sec)+(p==='pre'?' planned':' posted')],['Bars',Z.bars]];
   if(p!=='pre')kv.push(['Incidents logged',String(inc.length)]);
   if(p==='live'&&id==='plaza'&&s.gates)s.gates.filter(x=>x.g.id!=='G4').forEach(x=>kv.push([x.g.label,Math.round(x.rate)+' of '+x.g.cap+' scans a minute']));
   h+='<div class="kv">'+kv.map(r=>'<span>'+r[0]+'</span><b>'+esc(r[1])+'</b>').join('')+'</div>';

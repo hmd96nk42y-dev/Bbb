@@ -89,7 +89,7 @@
       note(me.reason || 'Can’t reach BUBL just now. Trying again…', true);
       setTimeout(function () { enter(done); }, 3000); return;
     }
-    var night = await B.opsNight(B.opsServiceId || null);
+    var night = await B.opsNight(B.opsServiceId || B.opsPickedNight() || null);
     if (!night.ok) { note(night.reason || 'Can’t reach BUBL just now. Trying again…', true); setTimeout(function () { enter(done); }, 3000); return; }
     if (!night.events || !night.events.length) {
       frame('No nights yet', 'This venue has no events in BUBL yet.', '<p class="note">Once a night is added it opens here.</p>',
@@ -103,7 +103,7 @@
   }
 
   /** Signs the person out and shows the sign-in again (the page is reloaded so nothing of their night stays on screen). */
-  B.opsSignOut = async function () { await B.auth.signOut(); root.location.reload(); };
+  B.opsSignOut = async function () { B.opsForgetNight(); await B.auth.signOut(); root.location.reload(); };
 
   B.opsSignIn = async function (done) {
     var phone = null;
