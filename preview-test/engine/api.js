@@ -46,6 +46,9 @@
   function authSays(error) {
     var m = String((error && error.message) || ''), status = error && error.status;
     if (/rate limit|only request this after|too many/i.test(m) || status === 429) return no('slow_down', 'Too many tries. Wait a minute, then ask for a new code.');
+    /* Test mode only (Sk, 27 Nov 2026): the test back end can text only its own test numbers, and says so with this
+       code. In live mode nothing changes here: the lines below answer as they always have. */
+    if (cfg.mode === 'test' && error && error.code === 'sms_send_failed') return no('cannot_text', 'This test site cannot text a code to this number. Use a test number.');
     if (/expired|invalid/i.test(m)) return no('code_wrong', "That code doesn't match. Check the message we just sent, or ask for a new one.");
     if (/phone/i.test(m) && /invalid|format/i.test(m)) return no('phone_invalid', 'That number could not be reached. Check it and try again.');
     if (/fetch|network/i.test(m)) return no('offline', OFFLINE);

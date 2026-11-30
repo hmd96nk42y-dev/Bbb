@@ -95,7 +95,18 @@ function litColours(){
     litIds().forEach(id=>{const c=w.TIER[kind[id]]&&w.TIER[kind[id]].c;if(typeof c==='number')m[id]='#'+c.toString(16).padStart(6,'0');});}catch(_){}
   return m;
 }
+/* The picked table (Sk, 27 Nov 2026, D1: "its own glow in the 'Your pick' green, no ring or cone"; rule 3). The venue
+   view already turns a picked or held table's own glow to its "Your pick" green; over it, it also drew a ring and a
+   column of light. In test and live mode those two are taken out of the venue view's picture, so only the table's own
+   glow says which one is picked. Nothing in the venue view's own file is changed: its two shapes are lifted out of
+   its scene from here, each time the venue view is loaded. */
+function plainPick(){
+  try{const w=dollFrame&&dollFrame.contentWindow;if(!w||w.__plainPick||!w.selRing||!w.selCol)return;
+    [w.selRing,w.selCol].forEach(o=>{if(o.parent)o.parent.remove(o);});w.__plainPick=true;}catch(_){}
+}
+window.addEventListener('message',e=>{if(e.data&&e.data.source==='ush-venue'&&dollFrame&&e.source===dollFrame.contentWindow)plainPick();},true);
 window.dollPost=function(m){
+  plainPick();
   if(m&&m.cmd==='social'){seatsAsSent=m.map||{};if(litNow()){coloured=true;m=Object.assign({},m,{map:Object.assign(litColours(),seatsAsSent)});}}
   return postAsBuilt.call(this,m);
 };
@@ -103,6 +114,17 @@ const syncAsBuilt=window.syncBudget;
 window.syncBudget=function(){syncAsBuilt.apply(this,arguments);
   if(litNow()){dollPost({cmd:'budget',on:true,ids:litIds()});dollPost({cmd:'social',map:seatsAsSent});}
   else if(coloured){coloured=false;dollPost({cmd:'social',map:seatsAsSent});}   /* the suggestion stepped aside: the seats go back to their own */
+};
+/* The "N open" figure beside the night follows the kind of table bubl spoke of (Sk, 27 Nov 2026: the page said "214
+   open" while the chat said "46 tables free" for Silver). While that kind is lit, the figure is the open tables of
+   that kind for the night, from the same real availability the page already has; it is counted again every time the
+   page hears that a table was taken or freed. With no kind lit, or once the suggestion has stepped aside, it is the
+   whole venue's, as built. A picked table shows its seats there, as built. */
+const ctxAsBuilt=window.updateBkCtx;
+window.updateBkCtx=function(){
+  const r=ctxAsBuilt.apply(this,arguments);
+  try{if(litNow()&&!S.pick){const n=$('#bkOpenN');if(n)n.textContent=String(litIds().length);}}catch(_){}
+  return r;
 };
 /* The venue view can take a while to load on a phone, more so inside the studio's own phone. It is waited for as long
    as five minutes, not thirty seconds: given up on sooner, the page was left at its top with nothing lit and nothing

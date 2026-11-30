@@ -449,7 +449,9 @@ function drawPeople() {
   // always in the same order (Sk, 27 Nov 2026): guests first, then partners, each in the order they were made (their
   // simulated numbers are given out in order), whatever order the back end lists them in and whoever is in view
   const made = (p) => { try { return BigInt(String(p.number ?? '').replace(/\D/g, '') || '0'); } catch { return 0n; } };
-  const inOrder = [...people].sort((a, b) => (isPartner(a) - isPartner(b)) || (made(a) < made(b) ? -1 : made(a) > made(b) ? 1 : 0) || String(a.name).localeCompare(String(b.name)));
+  // the host first (Sk, 30 Nov 2026): the guest whose chat shows a table held for them, or else the first guest made
+  const hosts = (p) => !isPartner(p) && p.rows.some((r) => r.direction === 'out' && (r.what === 'held' || r.what === 'split_done' || r.what === 'seat_joined'));
+  const inOrder = [...people].sort((a, b) => (isPartner(a) - isPartner(b)) || (hosts(b) - hosts(a)) || (made(a) < made(b) ? -1 : made(a) > made(b) ? 1 : 0) || String(a.name).localeCompare(String(b.name)));
   for (const p of inOrder) {
     const c = el('button', `chip${p === current ? ' on' : ''}`, isPartner(p) ? `${p.name} · partner` : p.name);
     c.type = 'button';

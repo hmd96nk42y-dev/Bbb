@@ -27,13 +27,23 @@ function ginfoMissing(name,phone,email,terms){
   const list=w.length===1?w[0]:w.slice(0,-1).join(', ')+' and '+w[w.length-1];
   return 'Add your '+list+(terms?', and tick the box to accept the terms.':'.');
 }
+/* "Full name as on your ID" is a first name and a family name: one word alone is not taken (Sk, 27 Nov 2026: "keep
+   the two-word rule on"). The one exception is a name in a script written without spaces (Chinese, Japanese, Korean),
+   where two characters or more are already the whole name; BUBL's server treats those the same way
+   (packages/core/name_check.ts). Used by this form and by the invitation's (live-invite.js). */
+const NAME_TWO='Add your full name, as on your ID: first and family name.';
+function nameTwo(n){
+  const w=String(n||'').normalize('NFKC').trim().split(/\s+/).filter(x=>/\p{L}/u.test(x));
+  return w.length>=2||(w.length===1&&/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}$/u.test(w[0]));
+}
 async function liveHoldCta(){
   if(GI.busy||GI.code)return;const t=_pending;if(!t)return;
   const label=$('#ginfoCta').textContent;
   const n=$('#ginfoName').value.trim().replace(/\s+/g,' '),p=$('#ginfoPhone').value.trim(),em=$('#ginfoEmail').value.trim(),tc=$('#ginfoTc').checked,nv=nameCheck(n),eok=emailOk(em);
   const ph=BUBL.phone.parse(p);
-  $('#ginfoName').classList.toggle('err',!n||nv==='blocked');$('#ginfoPhone').classList.toggle('err',!ph.ok);$('#ginfoEmail').classList.toggle('err',!eok);
+  $('#ginfoName').classList.toggle('err',!n||nv==='blocked'||!nameTwo(n));$('#ginfoPhone').classList.toggle('err',!ph.ok);$('#ginfoEmail').classList.toggle('err',!eok);
   if(n&&nv==='blocked')return ginfoSay(NAME_BLOCKED);
+  if(n&&!nameTwo(n))return ginfoSay(NAME_TWO);
   if(!n||!p||!eok||!tc)return ginfoSay(em&&!eok?'Check your email address.':ginfoMissing(!n,!p,!em,!tc));
   if(!ph.ok)return ginfoSay(ph.reason);
   GI.busy=true;const cta=$('#ginfoCta');cta.disabled=true;cta.textContent='One moment';

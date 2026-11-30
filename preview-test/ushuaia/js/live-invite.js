@@ -67,6 +67,7 @@ function wireFormLive(I,ip){
     const nm=q('.ip-name').value.trim().replace(/\s+/g,' '),em=q('.ip-em').value.trim(),ph=BUBL.phone.parse(q('.ip-tel').value,q('.ip-cc').value);
     if(nm.length<2){e1.innerHTML=`Add your name so <em>${esc(I.first)}</em> knows who's coming.`;q('.ip-name').classList.add('bad');q('.ip-name').focus();return;}
     if(nameCheck(nm)==='blocked')return say(NAME_BLOCKED,q('.ip-name'));
+    if(!nameTwo(nm))return say(NAME_TWO,q('.ip-name'));   /* a first name and a family name (live-hold.js) */
     if(!emailOk(em))return say('Add your email. Your confirmation and receipt go there.',q('.ip-em'));
     if(!ph.ok)return say(ph.reason,q('.ip-tel'));
     busy=true;const b=q('.ip-send');b.disabled=true;b.textContent='Sending';
