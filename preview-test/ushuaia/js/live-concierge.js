@@ -121,11 +121,35 @@ window.addEventListener('message',e=>{if(e.data&&e.data.source==='ush-venue')pla
    through the venue view's own colouring of a table (the one public tables use). The green is the venue view's own,
    read from it. A public table keeps its own colour. */
 let suggId=null;
+/* Sk, 30 Nov 2026: "keep the rule and zoom in on the pointed-out table's section." With the whole venue shown, one
+   table's glow is small, so the venue view is asked to move in on the section the table stands in: the same request a
+   tap on a section makes, and the one this file already makes for a table picked from the chat. It is asked once, at
+   the moment the table is pointed out (the team helper's suggested table; the host's table on an invitation), and never
+   again: where the guest takes the venue after that is theirs. The section is the page's own (T(id).sec). Nothing is
+   drawn over the venue. */
+function moveIn(post,id){try{const t=id&&T(id);if(t&&t.sec)post({cmd:'focus',zone:t.sec});}catch(_){}}
+/* The invitation has its own venue view. It says which table is the host's when the view first speaks; the view is
+   moved in on that table's section right after, once. If the view has to be loaded again (the phone dropped it) after
+   the guest has touched it, it is left as it loads. */
+let invTouched=false;
+window.addEventListener('message',e=>{
+  try{if(!e.data||e.data.source!=='ush-venue')return;
+    const f=[...document.querySelectorAll('iframe.doll-frame')].find(x=>x.contentWindow===e.source);
+    if(!f||f===dollFrame||f.__movedIn)return;f.__movedIn=true;
+    const w=f.contentWindow;
+    ['touchstart','wheel','pointerdown'].forEach(k=>{try{w.addEventListener(k,()=>{invTouched=true;},{passive:true,capture:true});}catch(_){}});
+    if(invTouched)return;
+    setTimeout(()=>{if(invTouched)return;   /* after the invitation has told the view which table is the host's */
+      const id=w.bookId||(window.GUEST&&GUEST.view&&GUEST.view.table?GUEST.view.table.key:S.boothId);
+      moveIn(m=>w.postMessage(Object.assign({source:'ush-host'},m),'*'),id);},0);
+  }catch(_){}
+},true);
 function pickGreen(){try{const w=dollFrame.contentWindow;return typeof w.TONE_SEL==='number'?'#'+w.TONE_SEL.toString(16).padStart(6,'0'):null;}catch(_){return null;}}
 function seatsNow(){const m=litNow()?litColours():{},g=suggId&&pickGreen();if(g)m[suggId]=g;return Object.assign(m,seatsAsSent);}
 window.dollPost=function(m){
   plainPick();
-  if(m&&m.cmd==='suggest'){suggId=m.id||null;const r=postAsBuilt.call(this,m);postAsBuilt.call(this,{cmd:'social',map:seatsNow()});[0,60,250,800].forEach(ms=>setTimeout(plainPick,ms));return r;}
+  if(m&&m.cmd==='suggest'){const was=suggId;suggId=m.id||null;const r=postAsBuilt.call(this,m);postAsBuilt.call(this,{cmd:'social',map:seatsNow()});[0,60,250,800].forEach(ms=>setTimeout(plainPick,ms));
+    if(suggId&&suggId!==was)moveIn(m2=>postAsBuilt.call(this,m2),suggId);return r;}
   if(m&&m.cmd==='social'){seatsAsSent=m.map||{};if(litNow())coloured=true;if(litNow()||suggId)m=Object.assign({},m,{map:seatsNow()});}
   return postAsBuilt.call(this,m);
 };
