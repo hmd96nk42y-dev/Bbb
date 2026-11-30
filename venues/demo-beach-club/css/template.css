@@ -1,0 +1,64 @@
+/* ============ the template venue page ============
+   Everything above this file is Sk's own styling, copied from his build (base, venue, evrail, bud-compact).
+   This file only (1) feeds the venue's one colour into his accent token where his build had its own venue.s red written in,
+   (2) sizes the venue's logo file in his masthead, and (3) draws the flat plan and the list by section in his tones.
+   No colour is added: the accent is --acc (from the venue's profile); the rest are his neutrals and his "Your pick" green. */
+:root{--acc:#fff;--acc-rgb:255,255,255;--a2:var(--acc);--a3:var(--acc);--on:#000;--ush:var(--acc)}
+
+/* the venue's logo file, where his build draws the venue's sign */
+.mlogo-wrap .vlogo{display:block;width:clamp(190px,54vw,232px);max-height:132px;height:auto;margin:0 auto;object-fit:contain}
+
+/* the night card with no artwork: his card, his veil, the accent glowing up from the foot (his own "arcs" backdrop without the arcs) */
+.eh-art.plain{background:radial-gradient(85% 85% at 50% 100%,rgba(var(--acc-rgb),.62),rgba(var(--acc-rgb),0)),#050506}
+.evc-art.plain{background:radial-gradient(85% 85% at 50% 100%,rgba(var(--acc-rgb),.62),rgba(var(--acc-rgb),0)),#050506}
+
+/* two figures, not three: his "Your crowd" tile is a members' feature this page does not have */
+.room-stats{grid-template-columns:repeat(2,1fr)}
+
+/* Find your table: his neon, in the venue.s colour instead of the red written into his build */
+.bud{box-shadow:-18px 0 34px -16px var(--acc),0 0 40px -14px var(--acc),18px 0 34px -16px var(--acc)!important}
+.bud::before{background:conic-gradient(from 0deg,transparent 0deg 96deg,color-mix(in srgb,var(--acc) 35%,#000) 118deg,color-mix(in srgb,var(--acc) 77%,#000) 138deg,var(--acc) 160deg,color-mix(in srgb,var(--acc) 22%,#fff) 177deg,transparent 180deg,transparent 180deg 276deg,color-mix(in srgb,var(--acc) 35%,#000) 298deg,color-mix(in srgb,var(--acc) 77%,#000) 318deg,var(--acc) 342deg,#ffffff 357deg,transparent 360deg)!important}
+.bud::after{background:radial-gradient(120% 55% at 0% 0%,rgba(var(--acc-rgb),.2),transparent 60%),radial-gradient(90% 55% at 100% 100%,rgba(var(--acc-rgb),.12),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--acc) 8%,#000) 0%,color-mix(in srgb,var(--acc) 4%,#000) 100%)!important}
+.bud .bud-t{text-shadow:0 0 6px rgba(255,255,255,.9),0 0 16px rgba(var(--acc-rgb),.95),0 0 30px rgba(var(--acc-rgb),.6)!important}
+.bud .bud-gh span,.bud-dd span{color:var(--ink2)!important}
+.bud .bud-gh b,.bud .bud-v,.bud-dd b{color:#fff!important;text-shadow:0 0 8px rgba(var(--acc-rgb),.85)!important}
+.bud .bud-gh b.off,.bud .bud-v.off,.bud-dd b.off{color:var(--mute)!important;text-shadow:none!important}
+.bud-dd{background:rgba(var(--acc-rgb),.06);box-shadow:0 0 0 1px rgba(var(--acc-rgb),.35) inset}
+.bud-dd s{border-color:var(--mute)}
+.bud-dd[aria-expanded="true"]{box-shadow:0 0 0 1.5px var(--acc) inset,0 0 14px -4px var(--acc)}
+.bud .bgp{border-color:rgba(var(--acc-rgb),.42)!important;background:rgba(var(--acc-rgb),.06)!important}
+.bud .bgp.sel,.bud .bud-pre button.on{background:var(--acc)!important;color:var(--on)!important;box-shadow:0 0 16px -2px var(--acc)!important}
+.bud .bud-pre button{box-shadow:0 0 0 1px rgba(var(--acc-rgb),.35) inset!important}
+.bud .bud-pn .bud-pre{grid-template-columns:repeat(var(--bn,6),1fr)}
+.bud-go{background:var(--acc)!important;color:var(--on)!important;box-shadow:0 0 18px -4px var(--acc)!important}
+
+/* the note above the ID line in the hold form (his, from the stylesheet of a part this page does not carry) */
+.id-note{display:flex;gap:8px;align-items:flex-start;margin:12px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:0 0 0 1px rgba(255,255,255,.1) inset;font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.id-note svg{flex:none;width:16px;height:16px;margin-top:1px}
+/* the table's sheet has one button here (no menu to browse) */
+.ts-acts.one{grid-template-columns:1fr}
+
+/* ---- the flat plan: each table drawn where the venue's profile puts it. A table shows its state by its own fill and
+   glow only (his legend's tones: white = open, #2a2a2e = taken, green = your pick). Nothing is placed over a table. ---- */
+.rcanvas.flat{height:auto;padding:6px 0 2px}
+.plan{display:block;width:100%;max-height:470px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pt{cursor:pointer}
+.pt .hit{fill:transparent}
+.pt .tb{fill:rgba(255,255,255,.16);stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 5px rgba(255,255,255,.75));transition:fill .16s linear}
+.pt text{font-family:var(--ui);font-weight:600;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pt.taken .tb{fill:#2a2a2e;stroke:none;filter:none}
+.pt.taken text{fill:var(--mute2)}
+.pt.pick .tb,.pt.mine .tb{fill:var(--green);stroke:none;filter:drop-shadow(0 0 8px var(--green))}
+.pt.pick text,.pt.mine text{fill:#000}
+.pt:focus-visible{outline:none}.pt:focus-visible .tb{stroke:#fff;stroke-width:2.4}
+
+/* ---- tables listed by section (no plan drawn yet, or a table not yet placed on it): his chips; the square is the table's own ---- */
+.tlist{margin-top:14px}
+.tlist .sec-hd{margin-top:18px}
+.tlist .sech{font-size:22px}
+.tlist .bud-res{margin-top:10px}
+.tlist .bud-chip.none{opacity:.38}
+.tlist .bud-chip.none i{background:#2a2a2e;box-shadow:none}
+.tlist .bud-chip.hot i{background:var(--green);box-shadow:0 0 8px var(--green)}
+.rleg[hidden],.rcanvas[hidden],.bud-dd[hidden],.tlist[hidden]{display:none}
+.schg{white-space:nowrap;flex-shrink:0;margin-left:10px}

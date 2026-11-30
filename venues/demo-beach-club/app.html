@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"/>
+<title>bubl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/venue.css">
+<link rel="stylesheet" href="css/evrail.css">
+<link rel="stylesheet" href="css/bud-compact.css">
+<link rel="stylesheet" href="css/template.css">
+</head>
+<body>
+<!-- The template guest page: Sk's guest page with everything that belongs to one venue taken out.
+     The markup below is his, block for block; what a venue's own page has and this one does not is listed in web/README.md.
+     Every name, price, table and rule shown comes from venue.js, written from the venue's profile. DEMO only. -->
+<div class="screen" id="screen">
+  <div class="app" id="app">
+    <header class="hdr">
+      <span class="blw" aria-label="bubl" role="img"><svg class="bl" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <radialGradient id="bgGlass" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".015"/><stop offset=".7" stop-color="#fff" stop-opacity=".03"/><stop offset=".88" stop-color="#ffd9d4" stop-opacity=".1"/><stop offset=".965" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity=".62"/></radialGradient>
+          <radialGradient id="bgRimM" cx="50%" cy="50%" r="50%"><stop offset=".58" stop-color="#000"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff"/></radialGradient>
+          <mask id="bgRim"><circle cx="32" cy="32" r="28" fill="url(#bgRimM)"/></mask>
+          <radialGradient id="bgF1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff2418" stop-opacity=".95"/><stop offset="1" stop-color="#ff2418" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bgF2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bgF3" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e2422c" stop-opacity=".95"/><stop offset="1" stop-color="#e2422c" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bgF4" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bgSpec" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bgCaus" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+          <linearGradient id="bgGlint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <clipPath id="bgClip"><circle cx="32" cy="32" r="28"/></clipPath>
+        </defs>
+        <g clip-path="url(#bgClip)">
+          <g mask="url(#bgRim)" style="mix-blend-mode:screen">
+            <g class="bf-a"><ellipse cx="46" cy="18" rx="20" ry="14" fill="url(#bgF1)"/><ellipse cx="14" cy="44" rx="18" ry="16" fill="url(#bgF3)"/></g>
+            <g class="bf-b"><ellipse cx="48" cy="46" rx="17" ry="15" fill="url(#bgF2)"/><ellipse cx="18" cy="16" rx="12" ry="10" fill="url(#bgF4)"/></g>
+          </g>
+          <circle cx="32" cy="32" r="28" fill="url(#bgGlass)"/>
+          <ellipse cx="41" cy="45" rx="7" ry="4.5" fill="url(#bgCaus)" transform="rotate(-35 41 45)"/>
+        </g>
+        <circle cx="32" cy="32" r="27.8" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".5"/>
+        <g class="bf-glint"><path d="M32 4.2A27.8 27.8 0 0 1 52.6 13.2" fill="none" stroke="url(#bgGlint)" stroke-width="1.4" stroke-linecap="round"/></g>
+        <ellipse class="bf-spec" cx="21.5" cy="18.5" rx="8.5" ry="4.6" fill="url(#bgSpec)" transform="rotate(-38 21.5 18.5)"/>
+        <circle cx="16.8" cy="25.4" r="1.5" fill="#fff" opacity=".85"/>
+      </svg></span>
+      <span class="night" id="hdrNight"></span>
+    </header>
+
+    <main class="page">
+      <section class="mast">
+        <h1 class="mlogo-wrap" id="wm"></h1>
+        <p class="mast-line"></p>
+        <div class="evhero" id="evHero"></div>
+        <div class="ev-head"><b>Pick your night</b><span id="evRailN"></span></div>
+        <div class="evrail" id="evRail" role="tablist"></div>
+      </section>
+
+      <section class="room">
+        <div class="room-stats" id="roomStats" hidden>
+          <div class="rs"><span class="rsn" id="rsTaken">–</span><span class="rsl">Tables booked · DEMO</span></div>
+          <div class="rs"><span class="rsn" id="rsFloor">–</span><span class="rsl">Guests at tables · DEMO</span></div>
+        </div>
+        <div class="bk-ctx is-prompt" id="bkCtx">
+          <span class="bk-tx"><span class="bk-main" id="bkMain"></span><span class="bk-sub" id="bkSub"></span></span>
+          <span class="bk-open" id="bkOpen"><i></i><b id="bkOpenN">–</b>&nbsp;open</span>
+        </div>
+        <div class="rcanvas flat" id="roomCanvas"></div>
+        <div class="rleg avail" id="roomLegend"><span><i class="av"></i>Open</span><span><i class="tk"></i>Not available</span><span><i class="pk"></i>Your pick</span></div>
+        <div class="tlist" id="tableList" hidden></div>
+        <section class="bud" id="budget" aria-label="Find your table">
+          <div class="bud-hd"><h2 class="bud-t">Find your table</h2><button class="bud-go" id="budGo" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Search</button></div>
+          <div class="bud-sel">
+            <button class="bud-dd" data-dd="g" type="button" aria-expanded="false" aria-controls="budPnG"><span>Guests</span><b class="off" id="budGv">Any</b><s></s></button>
+            <button class="bud-dd" data-dd="b" type="button" aria-expanded="false" aria-controls="budPnB"><span>Budget</span><b class="off" id="budVal">Any</b><s></s></button>
+          </div>
+          <div class="bud-pn" data-pn="g" id="budPnG"><div class="bud-pi"><div class="bud-guests" id="budGuests"></div></div></div>
+          <div class="bud-pn" data-pn="b" id="budPnB"><div class="bud-pi"><div class="bud-pre" id="budPre"></div></div></div>
+        </section>
+        <p class="rnote" id="roomNote"></p>
+      </section>
+
+      <section class="ssum" id="selSum">
+        <div class="sl"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span><span class="sn" id="selName">Table</span> <span class="sm" id="selMeta"></span></span></div>
+        <button class="schg" id="selChg" type="button">Change table</button>
+      </section>
+      <p class="rnote" id="demoSent" hidden>DEMO. Nothing was sent: no booking was made and no message went out. This table is held on this page only.</p>
+      <p class="foot">Powered by bubl</p>
+    </main>
+    <div class="thost" id="toastHost"></div>
+  </div>
+
+  <div class="msh-scrim" id="mshScrim"></div>
+  <div class="msh" id="tSheet" role="dialog" aria-label="Table"><div class="msh-grip"></div><div class="msh-hd"><div class="t" id="tsHead"></div><button class="msh-x" data-close type="button" aria-label="Close">✕</button></div><div class="msh-body" id="tsBody"></div></div>
+
+  <div class="ginfo-backdrop" id="ginfoModal">
+    <div class="ginfo-card">
+      <p class="ginfo-hed" id="ginfoHed">Hold this table</p>
+      <p class="ginfo-sub">So the door knows who you are.</p>
+      <div class="ginfo-sum" id="ginfoSum"></div>
+      <p class="id-note"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="5.6" cy="7.4" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.4 11c.5-1.1 1.3-1.6 2.2-1.6s1.7.5 2.2 1.6M9.6 6.6h3M9.6 9h2.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Your name must match your ID at the door, or entry isn&#39;t guaranteed.</span></p><label class="ginfo-label" for="ginfoName">Full name as on your ID</label>
+      <input class="ginfo-input" id="ginfoName" type="text" placeholder="First and last name" autocomplete="name"/>
+      <label class="ginfo-label" for="ginfoPhone">Mobile number</label>
+      <input class="ginfo-input" id="ginfoPhone" type="tel" placeholder="With your country code" autocomplete="tel"/>
+      <label class="ginfo-label" for="ginfoEmail">Email</label>
+      <input class="ginfo-input" id="ginfoEmail" type="email" placeholder="you@email.com" autocomplete="email" autocapitalize="off"/>
+      <p class="ginfo-errtxt" id="ginfoErr">Add your name, number and email, and accept the terms.</p>
+      <div class="ginfo-tc2" id="ginfoTcRow" role="checkbox" aria-checked="false" tabindex="0"><span class="gtc-box" aria-hidden="true"></span><span class="gtc-txt">I agree to the <u>booking terms</u>, accept the table's minimum spend, and confirm I'm <span id="ginfoAge"></span> or older.</span></div><input type="checkbox" id="ginfoTc" hidden/>
+      <button class="btn red full" id="ginfoCta" type="button">Hold my table</button>
+    </div>
+  </div>
+  <div class="flash" id="flash"></div>
+</div>
+
+<!-- the venue: the one generated file -->
+<script src="venue.js"></script>
+<!-- the engine: shared by every venue -->
+<script src="engine/money.js"></script>
+<!-- the page: Sk's script, cut along his own section headings, with the venue's facts read from venue.js -->
+<script src="js/state.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/venue-data.js"></script>
+<script src="js/hero.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/table-sheet.js"></script>
+<script src="js/hold.js"></script>
+<script src="js/budget.js"></script>
+<script src="js/evrail.js"></script>
+<script src="js/terms-tick.js"></script>
+<script src="js/bud-compact.js"></script>
+<script src="js/init.js"></script>
+</body>
+</html>
