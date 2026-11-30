@@ -44,6 +44,9 @@ const OPS_LIVE=(function(){
     VENUE:{name:V.name,season:V.season||'',capacity:Number(V.capacity)||0,minAge:null,graceMin:R.grace_minutes||0,arriveByMin:R.arrive_by_minutes||0,
       earlyCutMin:null,earlyUpgrade:null,doorPrice:null,preOff:0,depositPct:Number((R.deposit_options||[])[0])||0,extraMax:R.party_over_cap||0},
     EVENTS,PAST:[],TIERS,SECTIONS,FLOAT_HOSTS:[],RUNNERS:[],TABLE_DATA,TABLE_NAMES,GA,GATES,SOURCES,ROLES,MANAGERS:{},
+    /* the open areas of the floor drawing, by the names on it. How many security are posted, which bars serve an area and
+       who stands there are not in BUBL: nothing is shown for them (CLAUDE.md rule 4). Incidents logged per area are real. */
+    ZONES:{pit:{l:'Pit',s:'Pit',sec:null,bars:'',who:''},front:{l:'Front floor',s:'Front',sec:null,bars:'',who:''},mid:{l:'Mid floor',s:'Mid',sec:null,bars:'',who:''},back:{l:'Back floor',s:'Back',sec:null,bars:'',who:''},plaza:{l:'Entry plaza',s:'Plaza',sec:null,bars:'',who:''}},
     STAFF_PLAN:[],COST_DEFAULT:[],TARGET:null,STAFF_BUBL:[],CHECKLIST:[],MENU:{bottles:[],packs:[],small:[]},FIRST:[],LAST:[],PREFS:[],NOTE_POOL:[],
     /* the venue's own booking rules and BUBL's fees, as its profile has them: OPS words its agreements from these */
     RULES:{depOpts:(R.deposit_options||[]).map(x=>Math.round(Number(x)*100)),holdH:H.minutes?H.minutes/60:null,shortHoldH:H.close_minutes?H.close_minutes/60:null,shortHoldDays:H.close_within_days||null,

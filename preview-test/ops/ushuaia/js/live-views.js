@@ -17,7 +17,8 @@ function livePositionHero(s,live){const f=s.fin,be=f.breakeven,set=f.beSet,past=
   const max=Math.max(f.gross,be,1)*1.07,w=v=>(Math.max(0,v)/max*100).toFixed(2)+'%',bp=be/max*100;
   const segs='<i class="dep" style="width:'+w(f.dep)+'"></i><i class="tix" style="width:'+w(f.tix)+'"></i>'+(f.door>0?'<i class="on" style="width:'+w(f.door)+'"></i>':'')+'<i class="com" style="width:'+w(f.committed)+'"></i>';
   const bar='<div class="pos"><div class="pos-bar"><div class="pos-l">'+segs+'</div>'+(set?'<div class="pos-l au" style="clip-path:inset(0 0 0 '+bp.toFixed(2)+'%)">'+segs+'</div><div class="pos-be '+(bp>76?'r':bp<24?'l':'')+'" style="left:'+bp.toFixed(2)+'%"><b>Breakeven '+N(aedK(be))+'</b></div>':'')+'</div>'+
-    '<div class="pos-ax"><span class="n">0</span><span class="n">'+aedK(max/2)+'</span><span class="n">'+aedK(max)+'</span></div></div>';
+    /* with nothing collected, nothing committed and no breakeven there is no scale to draw: only its nought */
+    '<div class="pos-ax"><span class="n">0</span>'+(f.gross>0||set?'<span class="n">'+aedK(max/2)+'</span><span class="n">'+aedK(max)+'</span>':'<span></span><span></span>')+'</div></div>';
   const leg='<div class="leg"><span><i class="sw-dep"></i>Deposits '+AK(f.dep)+'</span><span><i class="sw-tix"></i>Tickets '+AK(f.tix)+'</span>'+(f.door>0?'<span><i class="sw-on"></i>Door, on the venue’s terminal '+AK(f.door)+'</span>':'')+'<span><i class="sw-com"></i>Committed, not collected '+AK(f.committed)+'</span>'+(past?'<span><i class="sw-au"></i>Past breakeven '+AK(f.collected-be)+'</span>':'')+'</div>';
   return '<div class="hud hero"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="lbl">Financial position</span><button class="btn xs" data-act="mod" data-id="cost">Breakeven</button></div>'+
     '<div class="big n" style="margin-top:10px">'+aedK(f.collected).replace('AED ','<small style="margin:0 6px 0 0">AED</small>')+'<small>collected</small></div><p class="sub" style="margin-top:6px;color:var(--t2)">'+headline+'</p>'+bar+leg+
@@ -43,7 +44,14 @@ M.sell.detail=s=>{const c=liveSellCap();return '<div class="grp"><div class="lbl
 
 /* Team signed in: who has opened OPS for this night, by role. The venue's staff plan is not in BUBL, so there is no
    "of N" and nothing is flagged as short. */
-M.staff.tile=s=>{if(!s.staff)return '';const inn=sum(s.staff,x=>x.in);return tile('staff','Team signed in',N(inn)+'',s.staff.length?esc(s.staff.map(x=>x.in+' '+x.sp.role.toLowerCase()).join(', ')):'Nobody yet');};
+/* "1 manager, 2 hosts": the team's names for themselves are plural, so one of them is said in the singular */
+const ROLE_ONE={Managers:'manager',Hosts:'host',Runners:'runner'};
+M.staff.tile=s=>{if(!s.staff)return '';const inn=sum(s.staff,x=>x.in);return tile('staff','Team signed in',N(inn)+'',s.staff.length?esc(s.staff.map(x=>x.in+' '+(x.in===1&&ROLE_ONE[x.sp.role]||x.sp.role.toLowerCase())).join(', ')):'Nobody yet');};
+/* Commission due: with no promoter or partner on the night there is no "best show rate" to name (the build's line read
+   "-Infinity%"), and a show rate is only said of those who brought guests. */
+M.promoters.tile=s=>{const p=postStats(W,s),came=p.promo.filter(o=>o.n>0);
+  return tile('promoters','Commission due',kfmt(sum(p.promo,o=>o.comm))+'<small>AED</small>',
+    p.promo.length?N(p.promo.length)+' promoters and partners'+(came.length?' · best show rate '+N(pct(Math.max.apply(null,came.map(o=>o.show)),1)):''):'No promoters or partners on this night');};
 M.staff.detail=s=>(s.staff&&s.staff.length?s.staff.map(x=>hbar(x.sp.role,1,N(x.in)+' signed in')).join(''):empty('Nobody has opened OPS for this night yet.'))+
   '<p class="note">Everyone who signs in to BUBL OPS for this night is counted here, by role. The venue’s own staff plan is not in BUBL, so there is no target to compare with.</p>';
 /* the note under "deposits to chase" names the venue's own card processor */

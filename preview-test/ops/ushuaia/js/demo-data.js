@@ -66,6 +66,9 @@ GATES:[
   {id:'G1',label:'Gate 1',sub:'GA north',cap:30,lanes:6},{id:'G2',label:'Gate 2',sub:'GA south',cap:30,lanes:6},
   {id:'G3',label:'Gate 3',sub:'Tables and VIP',cap:18,lanes:4},{id:'G4',label:'Gate 4',sub:'Backstage and artist',cap:9,lanes:2}
 ],
+/* the floor's open areas, with the demo's own figures: security posted, the bars, who stands there */
+ZONES:{pit:{l:'Pit',s:'Pit',sec:14,bars:'Pit bar, two stations',who:'VIP standing'},front:{l:'Front floor',s:'Front',sec:18,bars:'North and south bars',who:'Early entry and Second wave'},
+  mid:{l:'Mid floor',s:'Mid',sec:12,bars:'Centre bar',who:'Early entry and Second wave'},back:{l:'Back floor',s:'Back',sec:10,bars:'Back bars, two',who:'Second wave and door tickets'},plaza:{l:'Entry plaza',s:'Plaza',sec:18,bars:'Plaza kiosks',who:'Everyone arriving through Gates 1 to 3'}},
 SOURCES:[
   {id:'direct',label:'Ushuaïa direct',grp:'direct',comm:0},
   {id:'host',label:'The team (host desk)',grp:'direct',comm:0},

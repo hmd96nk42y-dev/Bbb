@@ -245,9 +245,14 @@ ON.scDoor=()=>{const url=new URL('../../ushuaia/index.html',location.href).href;
     Scan.mine+=a.n;Sheet.close();haptic([15,40,15]);toast(N(a.n)+' door ticket'+(a.n>1?'s':'')+' recorded and admitted.');await liveRefresh();};};
 
 /* ---- another night ---- */
+/* The night the page opens on is the one BUBL's back end sent: the night whose doors are open now, else the build's own
+   rule (the last night for 36 hours after it closes, then the next to come), or the night this phone picked by hand. */
+defaultEvent=function(t){const k=BUBL.night&&BUBL.night.service&&BUBL.night.service.key;if(k&&EVK[k])return k;
+  const up=EVENTS.filter(e=>e.announced&&t<e.close+36*HOUR);return (up[0]||EVENTS.filter(e=>e.announced).pop()||EVENTS[EVENTS.length-1]).id;};
+
 ON.pickEv=async el=>{const ev=EVK[el.dataset.id];if(!ev)return;const n=await BUBL.opsNight(ev.sid);
   if(!n.ok){toast(esc(n.reason||'That night could not be opened.'));return;}
-  BUBL.night=n;liveIntegrations();delete Worlds[ev.id];loadEvent(ev.id);UI.phaseOv=null;Sheet.close(true);UI.floor={};applyPhase(true);toast('Now working on '+esc(W.ev.short));};
+  BUBL.night=n;BUBL.opsPickNight(ev.sid);liveIntegrations();delete Worlds[ev.id];loadEvent(ev.id);UI.phaseOv=null;Sheet.close(true);UI.floor={};applyPhase(true);toast('Now working on '+esc(W.ev.short));};
 /* the season list: each night and where it stands. Its figures open with the night itself. */
 seasonRows=function(){const t=now();return EVENTS.map(ev=>{const ph=autoPhase(ev,t),mine=ev.id===W.ev.id,s=mine?S():null;
   return {ev,s,ph,Wd:{ON:0},status:ph,live:true,mine,ga:0,tb:mine&&s.tb.total?s.tb.booked/s.tb.total:0};});};
