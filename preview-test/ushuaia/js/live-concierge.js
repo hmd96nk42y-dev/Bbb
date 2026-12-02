@@ -132,10 +132,21 @@ function moveIn(post,id){try{const t=id&&T(id);if(t&&t.sec)post({cmd:'focus',zon
    moved in on that table's section right after, once. If the view has to be loaded again (the phone dropped it) after
    the guest has touched it, it is left as it loads. */
 let invTouched=false;
+/* Sk, 2 Dec 2026: "Hide the section bar on the invitation." Now that the invitation's venue view is moved in on the
+   host's table's section, that view shows its own bar over the plan ("All sections", the section's name, "Right
+   side"). On the invitation only, the bar is not shown: the view stays moved in, the host's table glows in its own
+   green, and the 3D / Plan switch stays. Nothing in the venue view's own file is changed: the bar is switched off in
+   the invitation's copy of the view from here, each time that view is loaded. The page's own venue view keeps its bar. */
+function noSectionBar(f){
+  try{const d=f.contentDocument;if(!d||!d.head||d.getElementById('no-section-bar'))return;
+    const st=d.createElement('style');st.id='no-section-bar';st.textContent='#hud{display:none!important}';d.head.appendChild(st);}catch(_){}
+}
 window.addEventListener('message',e=>{
   try{if(!e.data||e.data.source!=='ush-venue')return;
     const f=[...document.querySelectorAll('iframe.doll-frame')].find(x=>x.contentWindow===e.source);
-    if(!f||f===dollFrame||f.__movedIn)return;f.__movedIn=true;
+    if(!f||f===dollFrame)return;
+    noSectionBar(f);
+    if(f.__movedIn)return;f.__movedIn=true;
     const w=f.contentWindow;
     ['touchstart','wheel','pointerdown'].forEach(k=>{try{w.addEventListener(k,()=>{invTouched=true;},{passive:true,capture:true});}catch(_){}});
     if(invTouched)return;

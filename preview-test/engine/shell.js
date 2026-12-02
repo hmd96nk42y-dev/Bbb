@@ -59,6 +59,11 @@
     r.style.cssText = 'position:fixed;z-index:950;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);pointer-events:none;'
       + 'font:700 10px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;letter-spacing:.16em;padding:4px 8px 4px 9px;border-radius:999px;'
       + 'color:#fff;background:rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(255,255,255,.22) inset;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)';
+    /* Sk, 2 Dec 2026: "Move the TEST ribbon." At the top centre it sat over the invitation's "Your night starts in".
+       In test mode the same label is a slim strip against the left edge near the top, in the margin the pages keep
+       empty, read downwards. It is the same label, as visible as before. DEMO stays where it was. */
+    if (mode === 'test') r.style.cssText += ';left:env(safe-area-inset-left,0px);transform:none;top:calc(env(safe-area-inset-top,0px) + 10px);'
+      + '-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl;padding:8px 2px 6px;border-radius:0 7px 7px 0';
     document.body.appendChild(r);
   })();
 
