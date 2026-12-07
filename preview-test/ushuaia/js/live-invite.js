@@ -110,22 +110,33 @@ function onlyInvitedNight(ev){
     ['.ev-head','#evRail','#pnDate .pkhint'].forEach(s=>{const e=document.querySelector(s);if(e)e.style.display='none';});
     railBuild();buildEvents();}catch(_){}
 }
-/* Sk, 7 Dec 2026: the "Inside Ushuaïa" tile sat alone at half width on the invitation, because the Menu tile is not
-   shown until the menu is real. Beside it now: the host's table's own first offer, in the venue's own words from its
-   profile (the same list the table's sheet shows). A table whose kind has no offer on record gets no tile, and the
-   one tile takes the full width. Nothing here is made up, and nothing is drawn: the tile is words only. */
+/* The invitation's two tiles. The "Inside Ushuaïa" tile sat alone at half width, because the Menu tile is not shown
+   until Ushuaïa's own menu is in its profile (question 57).
+   Sk, 7 Dec 2026: "right should be menu proportional to the inside ushuaia widget, with another high def image when
+   opened just add bottle service spirites, we have done it before". So, in showcase mode only (test only, never
+   live): the build's own Menu tile is shown beside it, as the build draws it, with its own picture; tapped, it opens
+   the build's own menu sheet on its bottle list alone, to read. It is the build's list, not Ushuaïa's: the sheet says
+   DEMO, nothing can be added or pre-ordered from it, and the page's own Menu tile and every other way into the menu
+   stay hidden. Outside showcase mode the one tile takes the full width. */
 function guestTiles(){
-  const R=document.getElementById('ipv');if(!R||!GUEST||!GUEST.view||!GUEST.view.table)return;
-  const va=R.querySelector('.ip-acts .venue-actions');if(!va||va.querySelector('.vact.offer'))return;
-  const shown=[...va.querySelectorAll('.vact')].filter(b=>getComputedStyle(b).display!=='none');
-  if(shown.length!==1)return;   /* both tiles are showing: the row is already whole */
-  let o=null;try{const t=T(GUEST.view.table.key);o=t&&(OFFERS[t.tier]||[])[0]||null;}catch(_){}
-  if(!o||!o.t){va.style.gridTemplateColumns='1fr';return;}
-  const b=document.createElement('div');b.className='vact offer';
-  b.style.cssText='height:auto;min-height:96px;padding:10px 11px 9px;box-sizing:border-box;display:flex;align-items:flex-end';
-  b.innerHTML=`<span class="vlab" style="position:static"><span class="vname">${esc(o.t)}</span><span class="vsub">${esc(o.d)}</span></span>`;
-  /* the picture tile grows to the same height, so the two sit level */
-  shown[0].style.height='auto';shown[0].style.minHeight='96px';va.style.alignItems='stretch';va.appendChild(b);
+  const R=document.getElementById('ipv');if(!R||!GUEST||!GUEST.view)return;
+  const va=R.querySelector('.ip-acts .venue-actions');if(!va)return;
+  const menu=va.querySelector('.vact.menu');
+  if(!PAGE.showcase||!menu){va.style.gridTemplateColumns='1fr';return;}
+  menu.style.setProperty('display','block','important');
+  if(menu.__bottles)return;menu.__bottles=true;
+  const sub=menu.querySelector('.vsub');if(sub)sub.textContent='Bottle service';
+  /* after the build's own handler has opened its sheet: the bottle list alone, to read, and said to be a demo */
+  menu.addEventListener('click',()=>setTimeout(bottlesOnly,0));
+}
+function bottlesOnly(){
+  const sh=document.getElementById('menuSheet');if(!sh)return;
+  if(!document.getElementById('bottles-only-css')){const st=document.createElement('style');st.id='bottles-only-css';
+    st.textContent='#menuSheet.bottles-only #mTabs,#menuSheet.bottles-only #menuMin,#menuSheet.bottles-only .basket-bar,#menuSheet.bottles-only .madd{display:none!important}';document.head.appendChild(st);}
+  sh.classList.add('bottles-only');
+  try{curCat='Bottles';renderMenu();}catch(_){}
+  const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Bottle service';
+  const n=document.getElementById('menuNote');if(n)n.textContent='DEMO · an example list, not Ushuaïa’s own menu or prices';
 }
 /* A long email address is written a little smaller so that all of it is seen in its box, rather than cut off at the
    box's right edge (Sk, 26 Nov 2026: "the email is clipped on the right"). The box itself does not change. */
