@@ -150,9 +150,11 @@ window.addEventListener('message',e=>{
     const w=f.contentWindow;
     ['touchstart','wheel','pointerdown'].forEach(k=>{try{w.addEventListener(k,()=>{invTouched=true;},{passive:true,capture:true});}catch(_){}});
     if(invTouched)return;
-    setTimeout(()=>{if(invTouched)return;   /* after the invitation has told the view which table is the host's */
-      const id=w.bookId||(window.GUEST&&GUEST.view&&GUEST.view.table?GUEST.view.table.key:S.boothId);
-      moveIn(m=>w.postMessage(Object.assign({source:'ush-host'},m),'*'),id);},0);
+    /* Sk, 7 Dec 2026: "The venue view opens in 3D, with the host's table glowing in its own colour (no markers), not
+       the zoomed-in plan. Plan button: opens the whole venue plan, wide, not zoomed in on one section. The host's
+       table still glows there." So the invitation's view is no longer moved in on the table's section (his rule of
+       30 Nov, which he has now changed for the invitation): it opens as the view itself opens, in 3D on the whole
+       venue, and its Plan is the whole plan. The table the team helper points out on the main page is still moved in on. */
   }catch(_){}
 },true);
 function pickGreen(){try{const w=dollFrame.contentWindow;return typeof w.TONE_SEL==='number'?'#'+w.TONE_SEL.toString(16).padStart(6,'0'):null;}catch(_){return null;}}

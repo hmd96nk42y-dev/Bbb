@@ -17,9 +17,10 @@ async function openGuestLink(){
   if(!ev||v.status==='ended'||v.status==='inactive'){toast(LINK_SAYS[v.status]||LINK_SAYS.ended);return false;}
   GUEST={token,view:v,me:null,seat:v.your_seat||null};
   if(S.ev!==ev){applyEvent(ev);buildEvents();setLbl('#pkDate',ev.short);}
+  onlyInvitedNight(ev);
   if(v.your_seat){const me=await BUBL.me();if(me.ok&&me.guest){GUEST.me=me.guest.full_name.split(' ')[0];window.__ipClaimed=true;window.__ipName=GUEST.me;const mine=(me.bookings||[]).find(b=>b.my_seat&&b.my_seat.seat_no===v.your_seat.seat_no&&b.table.key===v.table.key);GUEST.booking=mine||null;GUEST.bookingId=mine?mine.booking_id:null;}}
   S.holdUntil=v.hold_expires_at?Date.parse(v.hold_expires_at):0;
-  window.openInvitePreview();guestIntro();
+  window.openInvitePreview();guestIntro();guestTiles();
   if(GUEST.me){try{guestOwnPlace();}catch(_){}setTimeout(guestClaimedView,0);}
   return true;
 }
@@ -96,6 +97,31 @@ function wireFormLive(I,ip){
     GUEST.bookingId=r.booking_id;GUEST.seat={seat_no:r.seat_no,share_minor:r.share_minor,paid_minor:r.paid_minor,card:null,requested_minor:null};
     await guestRefresh();ip.named(GUEST.me);guestClaimedView();
   });
+}
+/* Sk, 7 Dec 2026: "Only the invited event. The invitation shows only the night the guest is invited to. No other
+   nights, no 'Pick your night' row, nothing about other events." A page opened from an invitation keeps that one
+   night in its own list of nights, so every place that lists nights (the row under the event card, the date picker,
+   the tickets' date step) has only it; the row and its heading, which would hold a single night, are not shown. */
+function onlyInvitedNight(ev){
+  try{EVENTS.splice(0,EVENTS.length,ev);
+    ['.ev-head','#evRail','#pnDate .pkhint'].forEach(s=>{const e=document.querySelector(s);if(e)e.style.display='none';});
+    railBuild();buildEvents();}catch(_){}
+}
+/* Sk, 7 Dec 2026: the "Inside Ushuaïa" tile sat alone at half width on the invitation, because the Menu tile is not
+   shown until the menu is real. Beside it now: the host's table's own first offer, in the venue's own words from its
+   profile (the same list the table's sheet shows). A table whose kind has no offer on record gets no tile, and the
+   one tile takes the full width. Nothing here is made up, and nothing is drawn: the tile is words only. */
+function guestTiles(){
+  const R=document.getElementById('ipv');if(!R||!GUEST||!GUEST.view||!GUEST.view.table)return;
+  const va=R.querySelector('.ip-acts .venue-actions');if(!va||va.querySelector('.vact.offer'))return;
+  const shown=[...va.querySelectorAll('.vact')].filter(b=>getComputedStyle(b).display!=='none');
+  if(shown.length!==1)return;   /* both tiles are showing: the row is already whole */
+  let o=null;try{const t=T(GUEST.view.table.key);o=t&&(OFFERS[t.tier]||[])[0]||null;}catch(_){}
+  if(!o||!o.t){va.style.gridTemplateColumns='1fr';return;}
+  const b=document.createElement('div');b.className='vact offer';
+  b.style.cssText='height:auto;min-height:96px;padding:10px 11px 9px;box-sizing:border-box;display:flex;align-items:flex-end';
+  b.innerHTML=`<span class="vlab" style="position:static"><span class="vname">${esc(o.t)}</span><span class="vsub">${esc(o.d)}</span></span>`;
+  va.style.alignItems='stretch';va.appendChild(b);
 }
 /* A long email address is written a little smaller so that all of it is seen in its box, rather than cut off at the
    box's right edge (Sk, 26 Nov 2026: "the email is clipped on the right"). The box itself does not change. */
