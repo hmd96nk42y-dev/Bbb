@@ -20,8 +20,15 @@ async function hostSync(){
 }
 function applyHostView(v){
   MINE.view=v;const b=v.booking,host=v.host,tot=b.deposit_minor||0;
+  /* Sk's retest, 7 Dec 2026: "Host name as typed, everywhere". The page names the host as the booking does (the name
+     typed when the table was held, else the account's), however the page was opened, and so does every part drawn
+     from it (the "Your night," heading, the Interested note). */
+  if(typeof v.host_name==='string'&&v.host_name.trim()){S.guestName=v.host_name.trim();const hn=document.querySelector('#hostBlock .vp-name');if(hn)hn.textContent=S.guestName;}
   MINE.state=b.state;MINE.depositMinor=b.deposit_minor;MINE.payNow=!!b.pay_now;S.bookMin=b.minimum_minor||0;S.party=b.party_size||S.party;
   S.holdUntil=b.hold_expires_at?Date.parse(b.hold_expires_at):0;
+  /* the "Your minimum" line is written from the booking's own minimum as soon as it is known (Sk's retest, 7 Dec 2026:
+     "'AED 0 spent of AED 0' should say 'of AED 18,000'") */
+  try{if(S.boothId&&typeof updateMinSpend==='function')updateMinSpend();}catch(_){}
   const main=v.links.find(l=>l.main),points=v.links.filter(l=>!l.main&&!(l.closed&&!l.claimed));
   const bySeat=(a,c)=>a.seat_no-c.seat_no,mainGuests=(main?main.guests:[]).slice().sort(bySeat),linkGuests=[].concat(...points.map(l=>l.guests.slice().sort(bySeat)));
   const hostPaid=host.share_minor>0&&host.paid_minor>=host.share_minor;
@@ -35,7 +42,7 @@ function applyHostView(v){
     DEP.sent=false;DEP.how='';DEP.shares=[];DEP.paid={};DEP.amts=[];MINE.owes=host.share_minor;DEP.links=[];
   }else if(points.length){   /* price points: one link per price */
     DEP.sent=true;DEP.how='links';MINE.owes=hostPaid?0:host.share_minor;DEP.hostCovered=b.left_to_assign_minor===0&&hostPaid;
-    DEP.links=points.map(l=>({amt:l.amount_minor||0,n:l.seats,on:true,id:l.token,linkId:l.id,
+    DEP.links=points.map(l=>({amt:l.amount_minor||0,n:l.seats,on:true,id:l.token,linkId:l.id,forName:typeof l.for_name==='string'?l.for_name:'',
       gs:l.guests.slice().sort(bySeat).map(g=>({n:g.name,st:g.card||g.paid_minor>0?'paid':'confirmed',seat:g.seat_no,remind:!!g.reminders_on})).concat((l.opened||[]).map(o=>({n:o.name,st:'opened'}))),
       remind:l.guests.some(g=>g.reminders_on)})).concat(drafts);
   }else if(b.assigned_minor>0){   /* "Split deposit", or the host took it all on */
@@ -127,4 +134,16 @@ async function restoreMine(){
   const ev=EVENTS.find(e=>e.id===b.service);if(S.ev!==ev){applyEvent(ev);buildEvents();setLbl('#pkDate',ev.short);}
   S.party=b.party_size;if(window.paintGuests)paintGuests();
   bookLive(T(b.table.key),b,false);
+}
+
+/* Sk's retest, 7 Dec 2026: "Personal links on the booking page show only 'AED 1,000 each, Invite link'; show the
+   guest's name on each." A link made for one named guest says "For Toufic" where the build's card says "Invite link".
+   The name is the one the host gave that link; the card itself is the build's, unchanged. */
+if(typeof ppCard==='function'){
+  const cardAsBuilt=ppCard;
+  ppCard=function(){
+    const parts=cardAsBuilt.apply(this,arguments).split('<em>Invite link</em>');
+    if(parts.length!==DEP.links.length+1)return parts.join('<em>Invite link</em>');
+    return parts.map((p,i)=>i<DEP.links.length?p+`<em>${DEP.links[i].forName?'For '+esc(DEP.links[i].forName):'Invite link'}</em>`:p).join('');
+  };
 }

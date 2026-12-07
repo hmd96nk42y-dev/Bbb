@@ -9,7 +9,8 @@
   /* Sk, 7 Dec 2026: "upon opening invitation link it shows the ui then the envelope… it should open directly to the
      envelope." A page opened from an invitation link (…/?i=<token>) is kept behind the shell's own loader until its
      invitation is on screen, so the guest never sees the venue page first. If the link turns out to be dead (the page
-     says so itself), or nothing has come after twelve seconds, the page is shown as it is. Any other address opens as
+     says so itself), or nothing has come after thirty seconds, the page is shown as it is (twelve at first; a slow
+     phone took fifteen, and Sk saw the venue page behind the spinner: his retest of 7 Dec 2026). Any other address opens as
      it always has. */
   var byLink = /[?&]i=[A-Za-z0-9_-]+/.test(location.search || '');
   var shown = false, since = 0;
@@ -18,7 +19,7 @@
   }
   function reveal() {
     if (shown) return;
-    if (byLink && !invitationUp() && Date.now() - since < 12000) { setTimeout(reveal, 80); return; }
+    if (byLink && !invitationUp() && Date.now() - since < 30000) { setTimeout(reveal, 80); return; }
     shown = true; loader.classList.remove('on'); frame.classList.add('ready');
   }
 

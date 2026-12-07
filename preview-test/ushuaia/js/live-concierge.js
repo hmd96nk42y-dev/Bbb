@@ -59,7 +59,10 @@ const fill=(el,v)=>{if(el&&v&&!el.value){el.value=v;el.dispatchEvent(new Event('
 const holdFormAsBuilt=window.openGinfo;
 if(typeof holdFormAsBuilt==='function')window.openGinfo=function(){
   const r=holdFormAsBuilt.apply(this,arguments);
-  if(chatGuest){fill($('#ginfoName'),chatGuest.name);fill($('#ginfoPhone'),chatGuest.phone);fill($('#ginfoEmail'),chatGuest.email);}
+  /* Sk's retest, 7 Dec 2026: "Form must not prefill a one-word name it then rejects: prefill nothing or the full
+     saved name." A name the form itself would refuse (one word, or not a name) is not put in. */
+  const wholeName=n=>typeof n==='string'&&typeof nameTwo==='function'&&typeof nameCheck==='function'&&nameTwo(n.trim())&&nameCheck(n.trim())!=='blocked';
+  if(chatGuest){if(wholeName(chatGuest.name))fill($('#ginfoName'),chatGuest.name.trim());fill($('#ginfoPhone'),chatGuest.phone);fill($('#ginfoEmail'),chatGuest.email);}
   return r;
 };
 /* the invitation's form (drawn when an invitation is opened): its country box is set where the number's code is one
@@ -118,7 +121,12 @@ function plainPick(){
       const beam=f!==dollFrame;
       if(!w.__plainPick){[w.selRing,beam?null:w.selCol,w.BEAC.col,w.BEAC.ring].forEach(out);w.__plainPick=true;}
       /* the helper's ring and beam are made by the venue view the first time it is asked for one: lifted out then */
-      (w.spotObjs||[]).forEach(o=>{out(o.r);out(o.c);});}catch(_){}
+      (w.spotObjs||[]).forEach(o=>{out(o.r);out(o.c);});
+      /* Sk's retest, 7 Dec 2026: "Stage logo in 3D: large cut-off USHUA with a second smaller logo over it. Real logo
+         only, shown once." The second one is the stage screen's own "logo slam" visual, which at the drop fills the
+         screen with the logo behind the neon sign. The screen plays its flame wall for those bars instead (the
+         visual it already alternates with there), so the sign is the one logo on the stage. */
+      if(w.SCR&&w.SCR.slam&&w.SCR.flame&&!w.__oneLogo){w.SCR.slam=w.SCR.flame;w.__oneLogo=true;}}catch(_){}
   });
 }
 window.addEventListener('message',e=>{if(e.data&&e.data.source==='ush-venue')plainPick();},true);

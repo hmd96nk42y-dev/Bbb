@@ -18,9 +18,20 @@ async function openGuestLink(){try{return await openGuestLinkNow();}finally{wind
 async function openGuestLinkNow(){
   const token=new URLSearchParams(location.search).get('i');if(!token)return false;
   const v=await BUBL.link({token});
-  if(!v.ok){toast(LINK_SAYS[v.code]||v.reason);return false;}
+  /* Sk's retest, 7 Dec 2026: "an expired invitation must show clear 'This invitation has ended', not the front page
+     with 'Access your experience'." A link that leads nowhere now says so on a page of its own, over the venue's. */
+  if(!v.ok){linkStop(LINK_SAYS[v.code]||v.reason||LINK_SAYS.ended,'');return false;}
   const ev=EVENTS.find(e=>e.id===v.service);
-  if(!ev||v.status==='ended'||v.status==='inactive'){toast(LINK_SAYS[v.status]||LINK_SAYS.ended);return false;}
+  if(!ev||v.status==='ended'||v.status==='inactive'){linkStop(v.status==='inactive'?'This link is no longer active.':LINK_SAYS.ended,v.status==='inactive'?'Ask your host for the new one.':'Ask your host if there is a new one.');return false;}
+  /* "a paid personal link opened by someone else still shows 'Toufic, James invites you' and big CLAIM YOUR SEAT (say
+     it's Toufic's and to ask James for their own link)". A link made for one named guest, whose place is taken, opened
+     by anyone who does not hold that place: it says whose it is. The guest it was made for, on another phone, taps
+     "This is my invitation" and goes on as before (the claim form knows them by their number). */
+  if(v.status==='full'&&!v.your_seat&&typeof v.for_name==='string'&&v.for_name.trim()&&!window.__linkMine){
+    const whose=v.for_name.trim().split(/\s+/)[0],host=(v.host_name||'').trim().split(/\s+/)[0];
+    linkStop(`This invitation is ${whose}’s.`,host?`Ask ${host} for a link of your own.`:'Ask your host for a link of your own.',
+      {label:'This is my invitation',act:()=>{window.__linkMine=true;openGuestLink();}});
+    return false;}
   GUEST={token,view:v,me:null,seat:v.your_seat||null};
   if(S.ev!==ev){applyEvent(ev);buildEvents();setLbl('#pkDate',ev.short);}
   onlyInvitedNight(ev);
@@ -151,17 +162,29 @@ function showcaseContinue(){if(!PAGE.showcase||window.__scContinue)return;window
   window.ipGuestNext=function(){
     const s=window.GUEST&&GUEST.seat;
     if(s&&!s.card&&Number(s.share_minor)>Number(s.paid_minor))return ipPayPartLive();
-    try{const sh=document.getElementById('menuSheet');sh.classList.remove('bottles-only');const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Menu';openMenu('Bottles');}
+    try{const sh=document.getElementById('menuSheet');sh.classList.remove('bottles-only');const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Menu';openMenu('Bottles');guestMenuToRead();}
     catch(_){if(asBuilt)asBuilt();}};}
+/* Sk's retest, 7 Dec 2026: "guest can add bottles but can't place the order, 10% off not applied; for a guest with a
+   seat wording must not say 'Hold a table to pre-order'. Either let them place a DEMO pre-order that shows on host's
+   page, or hide the '+' buttons." BUBL does not take a pre-order yet (rule 5), so the guest's menu is the build's whole
+   menu to read: no "+", no basket, and no line about holding a table. It is put back to the build's own the moment the
+   sheet is opened any other way. */
+function guestMenuToRead(){
+  const sh=document.getElementById('menuSheet');if(!sh)return;
+  if(!document.getElementById('menu-to-read-css')){const st=document.createElement('style');st.id='menu-to-read-css';
+    st.textContent='#menuSheet.to-read #menuMin,#menuSheet.to-read .basket-bar,#menuSheet.to-read .madd,#menuSheet.to-read .padd,#menuSheet.to-read .mnote,#menuSheet.to-read .pkg .pp s{display:none!important}';document.head.appendChild(st);}
+  sh.classList.add('to-read');
+  const n=document.getElementById('menuNote');if(n)n.textContent='DEMO · an example menu, not Ushuaïa’s own menu or prices';
+}
 /* opened any other way (the page's own Menu tile, a table's "Browse the menu"), the sheet is the build's whole menu */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#menuBtn,#tsMenu,.hn-acts [data-go="menu"],#msPre');if(!b)return;
-  const sh=document.getElementById('menuSheet');if(!sh||!sh.classList.contains('bottles-only'))return;
-  sh.classList.remove('bottles-only');const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Menu';try{renderMenu();updateBasket();}catch(_){}},true);
+  const sh=document.getElementById('menuSheet');if(!sh||!(sh.classList.contains('bottles-only')||sh.classList.contains('to-read')))return;
+  sh.classList.remove('bottles-only','to-read');const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Menu';try{renderMenu();updateBasket();}catch(_){}},true);
 function bottlesOnly(){
   const sh=document.getElementById('menuSheet');if(!sh)return;
   if(!document.getElementById('bottles-only-css')){const st=document.createElement('style');st.id='bottles-only-css';
     st.textContent='#menuSheet.bottles-only #mTabs,#menuSheet.bottles-only #menuMin,#menuSheet.bottles-only .basket-bar,#menuSheet.bottles-only .madd{display:none!important}';document.head.appendChild(st);}
-  sh.classList.add('bottles-only');
+  sh.classList.add('bottles-only');sh.classList.remove('to-read');
   try{curCat='Bottles';renderMenu();}catch(_){}
   /* each price as the build's list has it, with no pre-order price beside it */
   try{const list=(MENU.find(c=>c.cat==='Bottles')||{d:[]}).d;sh.querySelectorAll('#menuList .mrow .mpr').forEach((e,i)=>{if(list[i])e.textContent=AED(list[i].pr);});}catch(_){}
@@ -339,4 +362,18 @@ if(LIVE){
         if(!w.hidden&&[...w.querySelectorAll('.rs')].every(x=>getComputedStyle(x).display==='none'))w.hidden=true;}}catch(_){}
     return r;
   };
+}
+
+/* The page a link shows when it has nothing to open: one plain sentence in the invitation's own type on the page's
+   black, and nothing of the venue's front page behind it. */
+function linkStop(title,sub,more){
+  let o=document.getElementById('linkStop');if(o)o.remove();
+  o=document.createElement('div');o.id='linkStop';
+  o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;gap:14px';
+  const h=document.createElement('h2');h.textContent=title;h.style.cssText="margin:0;font:400 34px/1.1 var(--disp);color:#fff;letter-spacing:.01em";
+  o.appendChild(h);
+  if(sub){const p=document.createElement('p');p.textContent=sub;p.style.cssText='margin:0;font:400 16px/1.4 var(--ui);color:rgba(255,255,255,.7)';o.appendChild(p);}
+  if(more){const b=document.createElement('button');b.type='button';b.textContent=more.label;b.style.cssText='margin-top:18px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:12px 20px;font:500 15px/1 var(--ui)';
+    b.addEventListener('click',()=>{o.remove();more.act();});o.appendChild(b);}
+  document.body.appendChild(o);
 }
