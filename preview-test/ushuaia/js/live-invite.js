@@ -121,7 +121,8 @@ function guestTiles(){
   const b=document.createElement('div');b.className='vact offer';
   b.style.cssText='height:auto;min-height:96px;padding:10px 11px 9px;box-sizing:border-box;display:flex;align-items:flex-end';
   b.innerHTML=`<span class="vlab" style="position:static"><span class="vname">${esc(o.t)}</span><span class="vsub">${esc(o.d)}</span></span>`;
-  va.style.alignItems='stretch';va.appendChild(b);
+  /* the picture tile grows to the same height, so the two sit level */
+  shown[0].style.height='auto';shown[0].style.minHeight='96px';va.style.alignItems='stretch';va.appendChild(b);
 }
 /* A long email address is written a little smaller so that all of it is seen in its box, rather than cut off at the
    box's right edge (Sk, 26 Nov 2026: "the email is clipped on the right"). The box itself does not change. */
