@@ -112,8 +112,11 @@ function wireFormLive(I,ip){
     const r=await BUBL.join({token:GUEST.token,details:{full_name:nm,email:em}});
     if(!R.isConnected)return;
     if(!r.ok){back();return say(r.field==='full_name'?NAME_BLOCKED:(LINK_SAYS[r.code]||r.reason),r.field==='full_name'?q('.ip-name'):r.field==='email'?q('.ip-em'):null);}
-    const me=await BUBL.me();GUEST.me=(me.ok&&me.guest?me.guest.full_name:nm).split(' ')[0];
     GUEST.bookingId=r.booking_id;GUEST.seat={seat_no:r.seat_no,share_minor:r.share_minor,paid_minor:r.paid_minor,card:null,requested_minor:null};
+    /* Sk's retest, 7 Dec 2026: "'Claiming…' ~15 s". Once the seat is the guest's, the page asked three things one
+       after the other (who the guest is, the card step, the table as it now stands). The first and third are now
+       asked while the card step is being made, so the wait is the longest of them, not their sum. */
+    const seen=BUBL.me().then(me=>{GUEST.me=(me.ok&&me.guest?me.guest.full_name:nm).split(' ')[0];return guestRefresh();});
     /* Sk, 7 Dec 2026: "Claiming and paying are one step. The guest fills in name, number and email, taps once, and
        lands straight on the pay sheet: their part plus the fee… If they close the pay sheet, their seat is reserved
        but unpaid, and they see 'Pay your part' with the countdown. Free seats (AED 0) just claim, with no pay sheet."
@@ -121,8 +124,9 @@ function wireFormLive(I,ip){
        the guest's own place behind it, never after a screen in between. */
     const owes=Number(r.share_minor)>Number(r.paid_minor);
     const pay=owes?await BUBL.pay({booking_id:r.booking_id}):null;
+    try{await seen;}catch(_){if(!GUEST.me)GUEST.me=nm.split(' ')[0];}
     if(!R.isConnected)return;
-    await guestRefresh();ip.named(GUEST.me);guestClaimedView();
+    ip.named(GUEST.me);guestClaimedView();
     if(pay&&pay.ok)openPayLive(pay,{title:'Your part of the deposit',sub:`${GUEST.view.table.name}, ${S.ev.short}`,held:true,testTap:{booking_id:r.booking_id},onDone:()=>guestRefresh(),onCancel:()=>guestRefresh()});
   });
 }
