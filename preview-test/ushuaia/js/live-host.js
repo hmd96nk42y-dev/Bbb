@@ -45,6 +45,14 @@ function applyHostView(v){
     DEP.links=points.map(l=>({amt:l.amount_minor||0,n:l.seats,on:true,id:l.token,linkId:l.id,forName:typeof l.for_name==='string'?l.for_name:'',
       gs:l.guests.slice().sort(bySeat).map(g=>({n:g.name,st:g.card||g.paid_minor>0?'paid':'confirmed',seat:g.seat_no,remind:!!g.reminders_on})).concat((l.opened||[]).map(o=>({n:o.name,st:'opened'}))),
       remind:l.guests.some(g=>g.reminders_on)})).concat(drafts);
+    /* Sk, 7 Dec 2026, 23:15: "The host's booking page doesn't list the free 'rest' link, and doesn't show a free guest
+       (Rami) as covered by the host." Once the whole deposit is assigned, the places left on the table's own link are
+       the host's guests: that link is listed with the others, as the build's "Invite link" row, with whoever has
+       taken a place on it. */
+    if(main&&b.left_to_assign_minor===0&&(main.open_seats>0||mainGuests.length)&&mainGuests.every(g=>!g.share_minor)){
+      const at=DEP.links.length-drafts.length;
+      DEP.links.splice(at,0,{amt:0,n:main.open_seats+mainGuests.length,on:true,id:main.token,linkId:main.id,forName:'',rest:true,
+        gs:mainGuests.map(g=>({n:g.name,st:'confirmed',seat:g.seat_no,remind:false})).concat((main.opened||[]).map(o=>({n:o.name,st:'opened'}))),remind:false});}
   }else if(b.assigned_minor>0){   /* "Split deposit", or the host took it all on */
     const open=main?main.open_seats:0,openEach=open?(main.amount_minor!=null?main.amount_minor:Math.floor((b.assigned_minor-host.share_minor-mainGuests.reduce((a,g)=>a+g.share_minor,0))/open)):0;
     DEP.amts=[host.share_minor].concat(mainGuests.map(g=>g.share_minor),Array(open).fill(openEach));
@@ -144,6 +152,9 @@ if(typeof ppCard==='function'){
   ppCard=function(){
     const parts=cardAsBuilt.apply(this,arguments).split('<em>Invite link</em>');
     if(parts.length!==DEP.links.length+1)return parts.join('<em>Invite link</em>');
-    return parts.map((p,i)=>i<DEP.links.length?p+`<em>${DEP.links[i].forName?'For '+esc(DEP.links[i].forName):'Invite link'}</em>`:p).join('');
+    /* a guest on a link that carries no share is the host's guest, and the card says so where it said "Confirmed" */
+    return parts.map((p,i)=>{
+      if(i>0&&DEP.links[i-1].on&&!DEP.links[i-1].amt)p=p.split('>Confirmed</em>').join('>Your guest</em>');
+      return i<DEP.links.length?p+`<em>${DEP.links[i].forName?'For '+esc(DEP.links[i].forName):DEP.links[i].rest?'Your guests':'Invite link'}</em>`:p;}).join('');
   };
 }

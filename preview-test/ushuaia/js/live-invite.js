@@ -29,9 +29,19 @@ async function openGuestLinkNow(){
      "This is my invitation" and goes on as before (the claim form knows them by their number). */
   if(v.status==='full'&&!v.your_seat&&typeof v.for_name==='string'&&v.for_name.trim()&&!window.__linkMine){
     const whose=v.for_name.trim().split(/\s+/)[0],host=(v.host_name||'').trim().split(/\s+/)[0];
-    linkStop(`This invitation is ${whose}’s.`,host?`Ask ${host} for a link of your own.`:'Ask your host for a link of your own.',
-      {label:'This is my invitation',act:()=>{window.__linkMine=true;openGuestLink();}});
+    const askHost=host?`Ask ${host} for a link of your own.`:'Ask your host for a link of your own.';
+    /* Sk, 7 Dec 2026, 23:15: "'This is my invitation' just reopens it with 'every seat claimed', so the real guest on
+       a new phone can't get back in." It now asks for the number the place was taken with. In showcase mode that
+       number signs this phone in with no code (as claiming does), and the link then opens on the guest's own place;
+       a number that does not hold the place is told so. Outside showcase mode it opens the invitation as before. */
+    linkStop(window.__linkNotYours?'That number does not hold this place.':`This invitation is ${whose}’s.`,askHost,
+      PAGE.showcase?{label:'This is my invitation',ask:'The mobile number you claimed it with',go:'Open my place',
+        act:async(text,say)=>{const ph=BUBL.phone.parse(text);if(!ph.ok){say(ph.reason);return false;}
+          const s=await BUBL.auth.showcase(ph.e164);if(!s.ok){say(s.reason||'That did not work just now. Please try again.');return false;}
+          window.__linkNotYours=true;openGuestLink();return true;}}
+      :{label:'This is my invitation',act:()=>{window.__linkMine=true;openGuestLink();}});
     return false;}
+  window.__linkNotYours=false;
   GUEST={token,view:v,me:null,seat:v.your_seat||null};
   if(S.ev!==ev){applyEvent(ev);buildEvents();setLbl('#pkDate',ev.short);}
   onlyInvitedNight(ev);
@@ -182,7 +192,11 @@ function guestMenuToRead(){
 }
 /* opened any other way (the page's own Menu tile, a table's "Browse the menu"), the sheet is the build's whole menu */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#menuBtn,#tsMenu,.hn-acts [data-go="menu"],#msPre');if(!b)return;
-  const sh=document.getElementById('menuSheet');if(!sh||!(sh.classList.contains('bottles-only')||sh.classList.contains('to-read')))return;
+  const sh=document.getElementById('menuSheet');if(!sh)return;
+  /* Sk, 7 Dec 2026, 23:15: "The host's own 'Pre-order from the menu' still has '+' and a basket with no way to place
+     the order. Make it read-only like the guest's." In showcase mode the menu is to read however it is opened. */
+  if(PAGE.showcase)setTimeout(guestMenuToRead,0);
+  if(!(sh.classList.contains('bottles-only')||sh.classList.contains('to-read')))return;
   sh.classList.remove('bottles-only','to-read');const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Menu';try{renderMenu();updateBasket();}catch(_){}},true);
 function bottlesOnly(){
   const sh=document.getElementById('menuSheet');if(!sh)return;
@@ -328,8 +342,13 @@ function ccWire(cc,tel){
    bubl's own number, which only the back end knows, with the message ready to send. No number (the line is not
    connected), or no table name to put in the message: no button. */
 let _bublLine=null;
+let _firstWords='';
 function bublLine(){
-  return _bublLine||(_bublLine=BUBL.call('concierge-hooks','web/line',{venue:BUBL.venueSlug}).then(r=>r&&r.ok&&typeof r.number==='string'&&/^[0-9]{6,20}$/.test(r.number)?r.number:null,()=>null)
+  return _bublLine||(_bublLine=BUBL.call('concierge-hooks','web/line',{venue:BUBL.venueSlug}).then(r=>{
+      /* showcase mode on Twilio's Sandbox: a phone is heard only once it has sent the Sandbox its join phrase, so the
+         page's buttons write that phrase for the guest (Sk, 7 Dec 2026, 23:15). It comes from the back end, never from here. */
+      _firstWords=r&&r.ok&&typeof r.first_words==='string'&&/^join [a-z-]{3,60}$/i.test(r.first_words)?r.first_words:'';
+      return r&&r.ok&&typeof r.number==='string'&&/^[0-9]{6,20}$/.test(r.number)?r.number:null;},()=>null)
     .then(n=>{if(!n)_bublLine=null;return n;}));
 }
 function guestUpdatesButton(R){
@@ -338,7 +357,7 @@ function guestUpdatesButton(R){
   bublLine().then(n=>{R.__waAsked=false;
     const row=R.querySelector('.ip-done .ip-row');if(!n||!row||!R.isConnected||R.querySelector('.ip-wa'))return;
     row.insertAdjacentHTML('afterend','<div class="ip-row" style="margin-top:10px"><button class="ip-btn ip-wa" type="button">Get updates on WhatsApp</button></div>');
-    R.querySelector('.ip-wa').addEventListener('click',()=>{try{window.open('https://wa.me/'+n+'?text='+encodeURIComponent('Keep me posted on '+table),'_blank');}catch(_){}toast('Opening WhatsApp');});
+    R.querySelector('.ip-wa').addEventListener('click',()=>{try{window.open('https://wa.me/'+n+'?text='+encodeURIComponent(_firstWords||('Keep me posted on '+table)),'_blank');}catch(_){}toast('Opening WhatsApp');});
   });
 }
 
@@ -377,7 +396,22 @@ function linkStop(title,sub,more){
   const h=document.createElement('h2');h.textContent=title;h.style.cssText="margin:0;font:400 34px/1.1 var(--disp);color:#fff;letter-spacing:.01em";
   o.appendChild(h);
   if(sub){const p=document.createElement('p');p.textContent=sub;p.style.cssText='margin:0;font:400 16px/1.4 var(--ui);color:rgba(255,255,255,.7)';o.appendChild(p);}
-  if(more){const b=document.createElement('button');b.type='button';b.textContent=more.label;b.style.cssText='margin-top:18px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:12px 20px;font:500 15px/1 var(--ui)';
-    b.addEventListener('click',()=>{o.remove();more.act();});o.appendChild(b);}
+  if(more){const pill='margin-top:18px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:12px 20px;font:500 15px/1 var(--ui)';
+    const b=document.createElement('button');b.type='button';b.textContent=more.label;b.style.cssText=pill;
+    b.addEventListener('click',()=>{
+      if(!more.ask){o.remove();more.act();return;}
+      /* a question first (a mobile number): asked on this same page */
+      b.remove();
+      const f=document.createElement('form');f.style.cssText='display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:18px;width:100%;max-width:320px';
+      const l=document.createElement('label');l.textContent=more.ask;l.style.cssText='font:400 14px/1.3 var(--ui);color:rgba(255,255,255,.7)';
+      const i=document.createElement('input');i.type='tel';i.inputMode='tel';i.autocomplete='tel';i.placeholder='+971 50 123 4567';i.setAttribute('aria-label',more.ask);
+      i.style.cssText='width:100%;box-sizing:border-box;background:#111;border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;padding:14px;font:400 17px/1.2 var(--ui);text-align:center';
+      const e=document.createElement('p');e.style.cssText='margin:0;min-height:18px;font:400 14px/1.3 var(--ui);color:#ff6a4a';
+      const g=document.createElement('button');g.type='submit';g.textContent=more.go;g.style.cssText=pill+';margin-top:4px';
+      f.append(l,i,e,g);o.appendChild(f);try{i.focus();}catch(_){}
+      f.addEventListener('submit',async ev=>{ev.preventDefault();if(g.disabled)return;g.disabled=true;e.textContent='';const was=g.textContent;g.textContent='One moment';
+        let ok=false;try{ok=await more.act(i.value,t=>{e.textContent=t;});}catch(_){e.textContent='That did not work just now. Please try again.';}
+        if(ok)o.remove();else{g.disabled=false;g.textContent=was;}});
+    });o.appendChild(b);}
   document.body.appendChild(o);
 }

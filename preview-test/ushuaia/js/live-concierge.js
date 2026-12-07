@@ -126,7 +126,13 @@ function plainPick(){
          only, shown once." The second one is the stage screen's own "logo slam" visual, which at the drop fills the
          screen with the logo behind the neon sign. The screen plays its flame wall for those bars instead (the
          visual it already alternates with there), so the sign is the one logo on the stage. */
-      if(w.SCR&&w.SCR.slam&&w.SCR.flame&&!w.__oneLogo){w.SCR.slam=w.SCR.flame;w.__oneLogo=true;}}catch(_){}
+      /* His retest of 23:15: "still doubled… a large cut-off 'USH…' on the stage screen behind the neon sign. Keep only
+         the neon sign." That one is the screen's opening visual ("stomp type"), which spells the venue's name letter
+         by letter as the show starts, so it is what is on the screen whenever the view has just opened. The screen
+         plays its sunrise rays for those bars instead. No visual that writes the name is left on the screen. */
+      if(w.SCR&&w.SCR.slam&&w.SCR.flame&&!w.__oneLogo){w.SCR.slam=w.SCR.flame;
+        if(w.SCR.stomp&&w.SCR.rays&&w.SCR.cue)w.SCR.stomp=function(x,T,S){return w.SCR.rays(x,T,S,w.SCR.cue(),-1);};
+        w.__oneLogo=true;}}catch(_){}
   });
 }
 window.addEventListener('message',e=>{if(e.data&&e.data.source==='ush-venue')plainPick();},true);
@@ -278,7 +284,7 @@ window.restoreMine=async function(){const r=await restoreAsBuilt.apply(this,argu
 bublLine().then(n=>{   /* asked once for the whole page (live-invite.js) */
   const box=$('#waBox');if(!n||!box)return;
   const shown=$('#waNum');if(shown)shown.textContent=BUBL.phone.pretty('+'+n);   /* written the way the page writes every number */
-  box.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();try{window.open('https://wa.me/'+n,'_blank');}catch(_){}toast('Opening WhatsApp');},true);
+  box.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();try{window.open('https://wa.me/'+n+(typeof _firstWords==='string'&&_firstWords?'?text='+encodeURIComponent(_firstWords):''),'_blank');}catch(_){}toast('Opening WhatsApp');},true);
   /* the button was hidden only because the build's number was a placeholder (live-gates.js): it is offered again */
   const st=document.getElementById('not-yet-css');
   if(st&&NOT_YET&&NOT_YET.whatsapp){const css=st.textContent,i=css.indexOf('{');
