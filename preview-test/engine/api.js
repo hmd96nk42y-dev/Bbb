@@ -128,11 +128,21 @@
   }
 
   var guest = function (route) { return function (body) { return call('guest', route, body); }; };
+  /* Sk's retest, 7 Dec 2026: "invitation took ~15 s to envelope". The page asked for the venue, waited, and only then
+     asked what the invitation link is for: two calls of about two seconds, one after the other. A page opened from an
+     invitation link (…?i=<token>) now asks for the link at once, alongside the venue; the page's own first question
+     about that link is answered from it. Asked again, it is asked afresh. */
+  var earlyLink = null;
+  try { var tk = live && new URLSearchParams(location.search).get('i'); if (tk) earlyLink = { token: tk, answer: call('guest', 'link', { token: tk }) }; } catch (_) { earlyLink = null; }
+  var linkOnce = function (body) {
+    if (earlyLink && body && body.token === earlyLink.token) { var a = earlyLink.answer; earlyLink = null; return a; }
+    return call('guest', 'link', body);
+  };
   var withVenue = function (route) { return function (body) { return call('guest', route, Object.assign({ venue: cfg.venue }, body || {})); }; };
   var api = {
     live: live, mode: cfg.mode || 'demo', venueSlug: cfg.venue || null, call: call, auth: auth, watchTables: watchTables,
     /* reading */
-    venue: withVenue('venue'), availability: withVenue('availability'), link: guest('link'), me: withVenue('me'),
+    venue: withVenue('venue'), availability: withVenue('availability'), link: linkOnce, me: withVenue('me'),
     /* the guest's own record, holding a table, joining a link */
     signUp: guest('sign-up'), hold: withVenue('hold'), join: guest('join'),
     /* the host's side of the deposit */
