@@ -63,6 +63,8 @@ function wireFormLive(I,ip){
   setTimeout(()=>{if(R.isConnected)emFit(q('.ip-em'));},400);
   ccWire(q('.ip-cc'),q('.ip-tel'));
   let busy=false;
+  /* showcase mode (test only): no code is sent, so the button says what it does, in the words of Sk's own second step */
+  const SEND=PAGE.showcase?'Claim my spot':'Send code';q('.ip-send').textContent=SEND;
   q('.ip-s1').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
     const nm=q('.ip-name').value.trim().replace(/\s+/g,' '),em=q('.ip-em').value.trim(),ph=BUBL.phone.parse(q('.ip-tel').value,q('.ip-cc').value);
     if(nm.length<2){e1.innerHTML=`Add your name so <em>${esc(I.first)}</em> knows who's coming.`;q('.ip-name').classList.add('bad');q('.ip-name').focus();return;}
@@ -70,15 +72,20 @@ function wireFormLive(I,ip){
     if(!nameTwo(nm))return say(NAME_TWO,q('.ip-name'));   /* a first name and a family name (live-hold.js) */
     if(!emailOk(em))return say('Add your email. Your confirmation and receipt go there.',q('.ip-em'));
     if(!ph.ok)return say(ph.reason,q('.ip-tel'));
-    busy=true;const b=q('.ip-send');b.disabled=true;b.textContent='Sending';
+    busy=true;const b=q('.ip-send');b.disabled=true;b.textContent=PAGE.showcase?'Claiming':'Sending';
     const s2=q('.ip-s2');
     /* the second step is Sk's code screen; its button reads "Claim my spot" */
     const ui={show:on=>{q('.ip-s1').hidden=on;s2.hidden=!on;if(on)s2.innerHTML='<div class="ip-code"></div><button class="ip-btn ip-verify" type="button" disabled>Claim my spot</button>';},
       get codeBox(){return s2.querySelector('.ip-code');},get verifyBtn(){return s2.querySelector('.ip-verify');}};
+    const back=()=>{busy=false;b.disabled=false;b.textContent=SEND;s2.hidden=true;q('.ip-s1').hidden=false;};
     const already=await BUBL.auth.phone();
-    if(already!==ph.e164)ui.show(true);
-    const who=await provePhoneFor(ph.e164,ui);
-    const back=()=>{busy=false;b.disabled=false;b.textContent='Send code';s2.hidden=true;q('.ip-s1').hidden=false;};
+    /* showcase mode (test only): the page is signed in on this number with no code. Where the back end will not do
+       that (the number is on a venue's team, or it is switched off), the code is asked for as always. */
+    let through=already===ph.e164;
+    if(!through&&PAGE.showcase){const s=await BUBL.auth.showcase(ph.e164);if(!R.isConnected)return;
+      if(s.ok)through=true;else if(s.code==='phone_invalid'||s.code==='offline'){back();return say(s.reason,q('.ip-tel'));}}
+    if(!through)ui.show(true);
+    const who=through?true:await provePhoneFor(ph.e164,ui);
     if(!R.isConnected)return;
     if(who===false){back();q('.ip-tel').focus();return;}
     if(who&&who.ok===false){back();return say(who.reason,q('.ip-tel'));}
