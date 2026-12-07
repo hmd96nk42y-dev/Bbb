@@ -135,6 +135,9 @@ function bottlesOnly(){
     st.textContent='#menuSheet.bottles-only #mTabs,#menuSheet.bottles-only #menuMin,#menuSheet.bottles-only .basket-bar,#menuSheet.bottles-only .madd{display:none!important}';document.head.appendChild(st);}
   sh.classList.add('bottles-only');
   try{curCat='Bottles';renderMenu();}catch(_){}
+  /* the build's list is in whole dirhams; this page counts in fils, so each price is written out again in full,
+     as the build's list has it, with no pre-order price beside it */
+  try{const list=(MENU.find(c=>c.cat==='Bottles')||{d:[]}).d;sh.querySelectorAll('#menuList .mrow .mpr').forEach((e,i)=>{if(list[i])e.textContent=AED(list[i].pr*UNIT);});}catch(_){}
   const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Bottle service';
   const n=document.getElementById('menuNote');if(n)n.textContent='DEMO · an example list, not Ushuaïa’s own menu or prices';
 }
