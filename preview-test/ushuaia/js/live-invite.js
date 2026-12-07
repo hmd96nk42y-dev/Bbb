@@ -4,6 +4,9 @@
    name, number and email, a login code, and the seat is theirs in the database. Their part of the deposit, if they
    have one, is the back end's figure, and paying it holds their card.
    A guest never types anyone else's details, and sees other guests by first name only. */
+/* Showcase mode: the build's example menu is shown (labelled DEMO, live-gates.js). Its prices are written in whole
+   dirhams and this page counts in fils, so they are put into fils once, here, before anything reads them. */
+if(LIVE&&PAGE.showcase){try{MENU.forEach(c=>c.d.forEach(d=>{d.pr*=UNIT;if(d.at)d.at*=UNIT;}));}catch(_){}}
 window.GUEST=null;   /* { token, view (what the link shows), me (my first name once I have a seat), seat (my seat) } */
 function guestsButMe(v){const a=(v.guests||[]).slice();if(GUEST&&GUEST.me){const i=a.indexOf(GUEST.me);if(i>-1)a.splice(i,1);}return a;}
 const LINK_SAYS={ended:'This invitation has ended.',inactive:'This link is no longer active. Ask your host for the new one.',full:'Every seat on this link has been claimed.',not_confirmed_yet:'This table is not confirmed yet. Try again in a moment.',link_invalid:'This link is not one we know. Check it with your host.'};
@@ -129,15 +132,18 @@ function guestTiles(){
   /* after the build's own handler has opened its sheet: the bottle list alone, to read, and said to be a demo */
   menu.addEventListener('click',()=>setTimeout(bottlesOnly,0));
 }
+/* opened any other way (the page's own Menu tile, a table's "Browse the menu"), the sheet is the build's whole menu */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#menuBtn,#tsMenu,.hn-acts [data-go="menu"],#msPre');if(!b)return;
+  const sh=document.getElementById('menuSheet');if(!sh||!sh.classList.contains('bottles-only'))return;
+  sh.classList.remove('bottles-only');const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Menu';try{renderMenu();updateBasket();}catch(_){}},true);
 function bottlesOnly(){
   const sh=document.getElementById('menuSheet');if(!sh)return;
   if(!document.getElementById('bottles-only-css')){const st=document.createElement('style');st.id='bottles-only-css';
     st.textContent='#menuSheet.bottles-only #mTabs,#menuSheet.bottles-only #menuMin,#menuSheet.bottles-only .basket-bar,#menuSheet.bottles-only .madd{display:none!important}';document.head.appendChild(st);}
   sh.classList.add('bottles-only');
   try{curCat='Bottles';renderMenu();}catch(_){}
-  /* the build's list is in whole dirhams; this page counts in fils, so each price is written out again in full,
-     as the build's list has it, with no pre-order price beside it */
-  try{const list=(MENU.find(c=>c.cat==='Bottles')||{d:[]}).d;sh.querySelectorAll('#menuList .mrow .mpr').forEach((e,i)=>{if(list[i])e.textContent=AED(list[i].pr*UNIT);});}catch(_){}
+  /* each price as the build's list has it, with no pre-order price beside it */
+  try{const list=(MENU.find(c=>c.cat==='Bottles')||{d:[]}).d;sh.querySelectorAll('#menuList .mrow .mpr').forEach((e,i)=>{if(list[i])e.textContent=AED(list[i].pr);});}catch(_){}
   const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Bottle service';
   const n=document.getElementById('menuNote');if(n)n.textContent='DEMO · an example list, not Ushuaïa’s own menu or prices';
 }

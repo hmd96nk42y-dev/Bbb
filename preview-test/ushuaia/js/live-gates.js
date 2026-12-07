@@ -15,11 +15,28 @@ const NOT_YET=LIVE?{
   crowd:'#rsLocked',                                       /* "Your crowd": the matchmaking brain is not built */
   spent:'#minSpend>.sec-hd,#minSpend .ms-nums,#msBar,#msOver,#msNote,#msPre,#hostBlock .vp-stats>div:nth-child(3)'   /* spend toward the minimum: needs pre-orders or the POS; a nought is never shown in its place. The table votes in the same section are real */
 }:null;
+/* Showcase mode (Sk, 7 Dec 2026; test only, never at a live venue): "Everything test mode hides today appears exactly
+   as in Sk's build, with a small DEMO label on each such part: the menu and pre-orders after a seat is claimed,
+   Interested inside the invitation, the WhatsApp box, Your crowd, spend toward the minimum. Except: the members
+   section (member privileges, Backstage List) and 'Access your experience' stay hidden. Booking, claiming, paying and
+   the chat stay real on the test back end." So in showcase mode those five parts are taken off the list above and
+   behave as the build's own code makes them; each carries the word DEMO, because what they show is the build's
+   example data and what they do is not carried out. Everything else on the list stays hidden. */
+const DEMO_PARTS=NOT_YET&&PAGE&&PAGE.showcase?['menu','interested','whatsapp','crowd','spent']:[];
+DEMO_PARTS.forEach(k=>{delete NOT_YET[k];});
+if(DEMO_PARTS.length){const st=document.createElement('style');st.id='demo-parts-css';
+  const tag="content:'DEMO';font:700 9px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;letter-spacing:.14em;color:#fff;background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(255,255,255,.24) inset;padding:3px 5px 3px 6px;border-radius:999px;";
+  const boxes='#menuBtn,.ip-acts .vact.menu,.ip-int,#waBox,#rsLocked,#minSpend,#hostBlock .vp-stats>div:nth-child(3)';
+  st.textContent=':where('+boxes+'){position:relative}'
+    +boxes.split(',').map(s=>s+'::after').join(',')+'{'+tag+'position:absolute;top:7px;right:8px;z-index:3;pointer-events:none}'
+    /* where a corner is taken (a sheet's close button, a button's own words): beside the words */
+    +'#menuSheet .msh-hd h3::after,#tsMenu::after,.hn-acts [data-go="menu"]::after{'+tag+'display:inline-block;margin-left:8px;vertical-align:middle}';
+  document.head.appendChild(st);}
 if(NOT_YET){const st=document.createElement('style');st.id='not-yet-css';st.textContent=Object.keys(NOT_YET).map(k=>NOT_YET[k]).join(',')+'{display:none!important}'
   +'.ip-preview .ip-claimbtn,.ip-preview .ip-claim{display:none!important}'   /* the host previewing their invitation has nothing to claim */
   /* "Browse the menu" is not offered yet, so the table sheet's row of two buttons has one: it takes the whole row, on
      one line (Sk, 26 Nov 2026: "'Hold this table' is half width and wraps onto two lines") */
-  +'#tsMenu+#tsHold{grid-column:1/-1;white-space:nowrap}'
+  +(DEMO_PARTS.length?'':'#tsMenu+#tsHold{grid-column:1/-1;white-space:nowrap}')
   /* the page's header hides what scrolls beneath it: the page's own black, with a short fade at its lower edge
      (Sk, 26 Nov 2026: "the web header lets content show through"). No new colour. */
   +'.hdr{background:linear-gradient(180deg,#000 86%,rgba(0,0,0,0))}'
