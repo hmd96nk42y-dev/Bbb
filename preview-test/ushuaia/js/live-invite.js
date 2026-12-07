@@ -235,6 +235,10 @@ function guestIntro(){
   const host=esc((v.host_name||'').trim().split(/\s+/)[0]||''),table=v.table&&v.table.name?esc(v.table.name):'';
   const part=GUEST.seat?GUEST.seat.share_minor:v.amount_minor;
   let h=host&&table?`<em>${host}</em> invites you to ${table}.`:host?`<em>${host}</em> invites you.`:table?`You are invited to ${table}.`:'';
+  /* a link the host made for one guest by name greets them by it (Sk, 7 Dec 2026); a guest who has taken the place is
+     greeted by their own name elsewhere, so the host's word for them is only said before that */
+  const forName=!GUEST.me&&typeof v.for_name==='string'?esc(v.for_name.trim().split(/\s+/)[0]||''):'';
+  if(forName&&h)h=`${forName}, ${h}`;
   const fee=GUEST.seat?GUEST.seat.fee_minor:v.fee_minor;   /* BUBL's fee on that part: the back end's own figure, or no word of a fee */
   if(Number.isSafeInteger(part)&&part>0)h+=` Your part of the deposit is ${AED(part)}${feeOk(fee)?`, plus a ${AED(fee)} booking fee`:''}.`;
   let box=R.querySelector('.ip-intro');
