@@ -6,24 +6,39 @@
   var cfg = window.BUBL_SHELL || {};
   var frame = document.getElementById('screen'), loader = document.getElementById('loader');
   var current = null;
+  /* Sk, 7 Dec 2026: "upon opening invitation link it shows the ui then the envelope… it should open directly to the
+     envelope." A page opened from an invitation link (…/?i=<token>) is kept behind the shell's own loader until its
+     invitation is on screen, so the guest never sees the venue page first. If the link turns out to be dead (the page
+     says so itself), or nothing has come after twelve seconds, the page is shown as it is. Any other address opens as
+     it always has. */
+  var byLink = /[?&]i=[A-Za-z0-9_-]+/.test(location.search || '');
+  var shown = false, since = 0;
+  function invitationUp() {
+    try { var w = frame.contentWindow, d = frame.contentDocument; return !!(d && d.getElementById('ipv')) || !!(w && w.__linkDone); } catch (_) { return true; }
+  }
+  function reveal() {
+    if (shown) return;
+    if (byLink && !invitationUp() && Date.now() - since < 12000) { setTimeout(reveal, 80); return; }
+    shown = true; loader.classList.remove('on'); frame.classList.add('ready');
+  }
 
   function loadApp(src) {
     if (!src || src === current) return; current = src;
     document.documentElement.style.setProperty('--acc', 'var(' + (cfg.accent || '--c-guest') + ')');
     document.body.style.background = cfg.background || '#000000';
-    frame.classList.remove('ready'); loader.classList.add('on');
+    frame.classList.remove('ready'); loader.classList.add('on'); shown = false; since = Date.now();
     requestAnimationFrame(function () {
       frame.src = src; var n = 0;
       var iv = setInterval(function () {
         n++; var ok = false;
         try { var d = frame.contentDocument; ok = !!(d && d.readyState !== 'loading' && d.getElementById('app')); } catch (_) { ok = n > 20; }
-        if (ok || n > 40) { clearInterval(iv); loader.classList.remove('on'); frame.classList.add('ready'); }
+        if (ok || n > 40) { clearInterval(iv); reveal(); }
       }, 150);
     });
   }
 
   frame.addEventListener('load', function () {
-    if (!current) return; loader.classList.remove('on'); frame.classList.add('ready');
+    if (!current) return; reveal();
     /* hand the real notch inset to the page (iframes read env() as 0 on iOS) */
     try {
       var p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';

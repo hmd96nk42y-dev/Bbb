@@ -111,7 +111,12 @@ function plainPick(){
   document.querySelectorAll('iframe.doll-frame').forEach(f=>{
     try{const w=f.contentWindow;if(!w||!w.selRing||!w.selCol||!w.BEAC)return;
       const out=o=>{if(o&&o.parent)o.parent.remove(o);};
-      if(!w.__plainPick){[w.selRing,w.selCol,w.BEAC.col,w.BEAC.ring].forEach(out);w.__plainPick=true;}
+      /* Sk, 7 Dec 2026: "the glow in 3d should be a green beacon". On the invitation the host's table is one small
+         glow in a whole venue seen in 3D, so there, and only there, the venue view's own column of light over the
+         host's table is left in (the beam his note of 30 Nov took out everywhere). The page's own venue view, the
+         helper's table and public tables stay as they were: their own glow only. */
+      const beam=f!==dollFrame;
+      if(!w.__plainPick){[w.selRing,beam?null:w.selCol,w.BEAC.col,w.BEAC.ring].forEach(out);w.__plainPick=true;}
       /* the helper's ring and beam are made by the venue view the first time it is asked for one: lifted out then */
       (w.spotObjs||[]).forEach(o=>{out(o.r);out(o.c);});}catch(_){}
   });

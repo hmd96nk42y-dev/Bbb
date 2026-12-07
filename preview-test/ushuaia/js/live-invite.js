@@ -9,7 +9,10 @@ function guestsButMe(v){const a=(v.guests||[]).slice();if(GUEST&&GUEST.me){const
 const LINK_SAYS={ended:'This invitation has ended.',inactive:'This link is no longer active. Ask your host for the new one.',full:'Every seat on this link has been claimed.',not_confirmed_yet:'This table is not confirmed yet. Try again in a moment.',link_invalid:'This link is not one we know. Check it with your host.'};
 
 /* the page was opened from a link (…/?i=<token>): show that invitation. → true if there was a link to show */
-async function openGuestLink(){
+/* (the shell keeps a page opened from a link behind its loader until the invitation is up, or until this says the
+   link led nowhere: __linkDone) */
+async function openGuestLink(){try{return await openGuestLinkNow();}finally{window.__linkDone=true;}}
+async function openGuestLinkNow(){
   const token=new URLSearchParams(location.search).get('i');if(!token)return false;
   const v=await BUBL.link({token});
   if(!v.ok){toast(LINK_SAYS[v.code]||v.reason);return false;}
