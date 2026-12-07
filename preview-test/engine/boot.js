@@ -12,9 +12,34 @@
     list.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; document.body.appendChild(s); });
   }
 
-  /** opts.skin: the skin's scripts, in order. */
+  /** In test and live mode a build that names its family is run with that family's adapter (families/<family>/):
+      early.js before the skin's first script, wire.js just before the script the build's wiring names (the one that
+      draws the page for the first time). The adapter fills the build's own lists from B.page. In demo mode it is
+      never loaded. Which family, and where, is said by the build's page; no venue is named here or there. */
+  function withFamily(opts) {
+    var family = opts.family, skin = opts.skin.slice();
+    if (!family || !/^[a-z0-9-]+$/.test(family)) return skin;
+    var at = skin.indexOf((opts.wiring || {}).before);
+    skin.splice(at < 0 ? skin.length : at, 0, '../engine/families/' + family + '/wire.js', '../engine/families/' + family + '/hold.js');
+    skin.unshift('../engine/families/' + family + '/early.js');
+    return skin;
+  }
+
+  /** The adapter switch. A build whose own page names no family still runs on its older wiring, exactly as before.
+      Such a page can be handed a family and its wiring by the page's settings instead (config.js: adapter: { family,
+      wiring }), so the family's adapter can be tried on that build beside its older wiring. Only the local stage's
+      proof ever writes that setting (tests/stage/): a published page's settings never carry it, so the switch is off
+      there. A page that names its own family is never switched. */
+  function switched(opts) {
+    var sw = (root.BUBL_CONFIG || {}).adapter;
+    if (opts.family || !sw || typeof sw !== 'object' || typeof sw.family !== 'string' || !sw.wiring || typeof sw.wiring !== 'object') return opts;
+    return { skin: opts.skin, family: sw.family, wiring: sw.wiring };
+  }
+
+  /** opts.skin: the skin's scripts, in order. opts.family, opts.wiring: see withFamily. */
   B.start = function (opts) {
     if (!B.live) { run(opts.skin); return; }
+    opts = switched(opts);
     var wait = 1500, note = null;
     function say(text) {
       if (!note) {
@@ -27,7 +52,7 @@
     (async function ask() {
       var r = await B.venue();
       if (r.ok && !(r.events || []).some(function (e) { return !e.over; }) && !(r.sessions || []).length) { say('No nights are on sale yet. Check back soon.'); return; }
-      if (r.ok) { if (note) note.remove(); B.page = r; run(opts.skin); return; }
+      if (r.ok) { if (note) note.remove(); B.page = r; B.wiring = opts.wiring || null; run(withFamily(opts)); return; }
       /* no answer: say so quietly, and keep trying. The page never starts on made-up data. */
       say(r.code === 'not_found' ? 'This venue is not open on BUBL yet.' : 'Can’t reach BUBL just now. Trying again…');
       if (r.code === 'not_found') return;

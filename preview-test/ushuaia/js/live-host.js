@@ -114,7 +114,7 @@ async function ppActLive(b,l,k){
 async function payLive(title){
   const r=await BUBL.pay({booking_id:MINE.id});
   if(!r.ok){if(r.code!=='nothing_owed')toast(r.reason);await hostSync();return;}
-  openPayLive(r,{title,sub:`${T(S.boothId).name}, ${S.ev.short}`,held:!MINE.payNow,onDone:()=>hostSync(),onCancel:()=>hostSync()});
+  openPayLive(r,{title,sub:`${T(S.boothId).name}, ${S.ev.short}`,held:!MINE.payNow,testTap:MINE.payNow?null:{booking_id:MINE.id},onDone:()=>hostSync(),onCancel:()=>hostSync()});
 }
 
 /* ---- coming back to the page: the table is still there ---- */

@@ -145,7 +145,7 @@ async function ipPayPartLive(){
   if(!GUEST||!GUEST.seat)return;const id=(GUEST.booking&&GUEST.booking.booking_id)||GUEST.bookingId;if(!id)return;
   const r=await BUBL.pay({booking_id:id});
   if(!r.ok){if(r.code!=='nothing_owed')toast(r.reason);await guestRefresh();return;}
-  openPayLive(r,{title:'Your part of the deposit',sub:`${GUEST.view.table.name}, ${S.ev.short}`,held:true,onDone:()=>guestRefresh(),onCancel:()=>guestRefresh()});
+  openPayLive(r,{title:'Your part of the deposit',sub:`${GUEST.view.table.name}, ${S.ev.short}`,held:true,testTap:{booking_id:id},onDone:()=>guestRefresh(),onCancel:()=>guestRefresh()});
 }
 
 /* ---- the first screen: who invites, to which table, and this guest's part (Sk, 25 Nov 2026) ----

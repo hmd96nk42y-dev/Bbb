@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BUBL Admin</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B0C10">
+<meta name="format-detection" content="telephone=no">
+<!-- Internal use only (Sk, 2 Dec 2026): a plain page made of OPS's own stylesheet, type and pieces. Nothing is drawn
+     for it: the stylesheet and the fonts below are OPS's files, read from where they are, not copied. -->
+<link rel="stylesheet" href="../ops/ushuaia/css/ops.css">
+</head>
+<body>
+<div id="app" data-phase="pre"><div id="stage">
+  <div id="top">
+    <div class="top-r1">
+      <div class="evbtn"><b>BUBL Admin</b><span id="adWho">Internal use only</span></div>
+      <button class="btn xs" id="adOut" hidden>Sign out</button>
+    </div>
+  </div>
+  <div id="view"><div class="page" id="adPage" style="width:100%;max-width:860px;margin:0 auto"></div></div>
+  <div id="toasts"></div>
+</div></div>
+<script src="config.js"></script>
+<script src="../ops/ushuaia/js/fonts.js"></script>
+<script src="../engine/vendor/supabase.js"></script>
+<script src="../engine/vendor/libphonenumber-mobile.js"></script>
+<script src="../engine/phone.js"></script>
+<script src="../engine/api.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

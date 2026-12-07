@@ -1,0 +1,27 @@
+/* The host's own chat, full screen (host.html). The chat itself is the studio's, class for class: nothing of Sk's
+   frame is restyled here. This only takes away what is around the phone and makes room for an iPhone's own edges. */
+html[data-host],html[data-host] body{background:#0B141A}
+html[data-host] body{height:var(--vvh,100dvh);overflow:hidden;margin:0;display:flex;flex-direction:column}
+/* the studio's bar is tucked away until the chat's name is tapped */
+html[data-host] .bar{display:none}
+html[data-host] body.bar-on .bar{display:flex}
+html[data-host] .side .strip{display:none}
+html[data-host] .side{display:block;width:auto;max-width:none;padding:0}
+html[data-host] .stage{flex:1;min-height:0;padding:0;gap:0;overflow:hidden;align-items:stretch;display:flex;flex-direction:column}
+html[data-host] .stage[hidden]{display:none}
+html[data-host] .phones{flex:1;min-height:0;display:flex;align-items:stretch;gap:0}
+html[data-host] .phone{flex:1;min-height:0;zoom:1}
+html[data-host] .phone[hidden]{display:none}
+html[data-host] .dlab{display:none}
+html[data-host] .dev{width:100%;height:100%;border-radius:0;padding:0;box-shadow:none;background:#0B141A}
+html[data-host] .scr{width:100%;height:100%;border-radius:0}
+/* under the iPhone's clock and above its home bar */
+html[data-host] .wa-top{padding-top:calc(10px + env(safe-area-inset-top))}
+html[data-host] .web-top{padding-top:calc(8px + env(safe-area-inset-top))}
+html[data-host] .comp{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+html[data-host] input.cfield{font-size:16px}
+html[data-host] .wa-nm,html[data-host] .wa-av{cursor:pointer}
+html[data-host] .note{position:fixed;left:10px;right:10px;top:calc(64px + env(safe-area-inset-top));background:#141413;color:#fff;border-radius:10px;padding:9px 12px;z-index:5;margin:0}
+html[data-host] .note:empty{display:none}
+html[data-host] .note.bad{color:#fff;background:#9B2C20}
+html[data-host] .gate{background:#F7F4EC}

@@ -38,7 +38,11 @@ function openPayLive(r,o){
       t.classList.remove('busy');t.textContent=was;say('Your bank has not confirmed yet. Give it a moment, then try again.');}});
   /* the processor's own card field */
   const c=r.client||{};
-  if(c.processor==='stripe'){
+  /* showcase mode (test only): one tap, no card. The back end puts the processor's own TEST card on the same payment. */
+  if(PAGE.showcase&&o.testTap){const el=sh.querySelector('#payEl');el.style.color='#fff';el.style.fontSize='15px';el.innerHTML='<b style="letter-spacing:.08em">TEST</b> · no card needed';
+    go.disabled=false;go.textContent=(o.held?'Hold ':'Pay ')+M(total)+' · TEST';
+    confirm=async()=>{const x=await BUBL.payTest(o.testTap);return x.ok?null:(x.reason||'That did not work. Please try again.');};
+  }else if(c.processor==='stripe'){
     loadStripe().then(()=>{const stripe=window.Stripe(c.publishableKey),card=stripe.elements().create('card',{hidePostalCode:true,style:{base:{color:'#fff',fontSize:'16px',fontFamily:'-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif','::placeholder':{color:'rgba(255,255,255,.4)'},iconColor:'#fff'},invalid:{color:'#ff6a60',iconColor:'#ff6a60'}}});
       card.mount(sh.querySelector('#payEl'));card.on('change',ev=>{go.disabled=!ev.complete;say(ev.error?ev.error.message:'');});
       confirm=async()=>{const x=await stripe.confirmCardPayment(c.clientSecret,{payment_method:{card}});return x.error?(x.error.message||'Your card was not accepted.'):null;};

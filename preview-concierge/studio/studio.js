@@ -17,6 +17,9 @@
 // a phone comes from the engine (or its recording), never from this file.
 const cfg = window.BUBL_CONFIG || {};
 const LIVE = cfg.mode === 'test' && !!cfg.supabaseUrl && !!cfg.publishableKey;
+// host.html (Sk, 7 Dec 2026): this same page as one full-screen chat, the signed-in operator's own simulated phone.
+// There the forward arrow opens the phone's real share sheet, so bubl's invitation goes out through real WhatsApp.
+const HOST = document.documentElement.hasAttribute('data-host');
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -422,7 +425,7 @@ class Phone {
 const phones = [new Phone(), new Phone()];
 /** Which phones are in view: the person being played and, on a wide screen, the one played before them. */
 function layout() {
-  const two = window.matchMedia('(min-width:1040px)').matches && beside && beside !== current;
+  const two = !HOST && window.matchMedia('(min-width:1040px)').matches && beside && beside !== current;
   phones[0].show(two ? beside : current);
   phones[1].show(two ? current : null);
   drawPeople();
@@ -625,6 +628,7 @@ function playWebStep(p, tier, url, why) {
 // ---------- forwarding bubl's message to a friend ----------
 /** WhatsApp's "Send to…": pick a simulated friend, or make one. The message (its photo and its words) lands in their chat with the sender. */
 async function forward(from, item) {
+  if (HOST) return shareOut(item);
   if (source.demo) return say('This is a recording, so there are no friends to forward to. Connect staging to play your friends too.');
   const to = await chooser(from);
   if (!to) return;
@@ -634,6 +638,21 @@ async function forward(from, item) {
   to.view = from.name;
   select(to);
   redraw(to);
+}
+/**
+ * The host's own phone: the phone's real share sheet, with bubl's invitation as it was written (its words and its link,
+ * nothing added). Where the browser has no share sheet, WhatsApp's own "send to" page is opened with the same words.
+ * Nothing is sent by bubl: the host picks who it goes to, in their own WhatsApp.
+ */
+async function shareOut(item) {
+  const text = String(item.text ?? '');
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  a.target = '_blank'; a.rel = 'noopener noreferrer';
+  document.body.append(a); a.click(); a.remove();
 }
 function overlay(build) {
   return new Promise((done) => {
@@ -861,7 +880,8 @@ async function open(src) {
   $('stage').hidden = false;
   resetReady();
   $('reset').hidden = false;
-  for (const p of await src.people()) addPerson(p);
+  // the host's own chat only: the operator's first simulated phone on the guests' line
+  for (const p of await src.people()) { if (HOST && (people.length || (p.line ?? 'bubl') !== 'bubl')) continue; addPerson(p); }
   current = people[0];
   for (const p of people) p.rows = await src.start(p);
   layout();
@@ -883,9 +903,11 @@ async function open(src) {
     meta.hidden = false;
     meta.textContent = src.connected ? 'Meta: connected' : 'Meta: not connected yet';
     meta.classList.toggle('off', !src.connected);
-    say(STANDING, false, true);
-    // anything that arrives later (the host being told, an answer tried again): look for it while the page is in view
-    setInterval(() => { if (!document.hidden) others(null).catch(() => {}); }, 6000);
+    if (!HOST) say(STANDING, false, true);
+    // anything that arrives later (the host being told, an answer tried again): look for it while the page is in view.
+    // The host's own chat looks more often, and at once when the app comes back to the front (after sharing, say).
+    setInterval(() => { if (!document.hidden) others(null).catch(() => {}); }, HOST ? 3000 : 6000);
+    if (HOST) document.addEventListener('visibilitychange', () => { if (!document.hidden) others(null).catch(() => {}); });
   }
 }
 
@@ -968,6 +990,9 @@ function fitPhone() {
 }
 window.addEventListener('resize', fitPhone);
 fitPhone();
+
+// the host's chat: the studio's bar (Reset, Sign out) shows and hides on a tap of the chat's name
+if (HOST) document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.wa-nm, .wa-av') && !e.target.closest('.crow')) document.body.classList.toggle('bar-on'); });
 
 const mode = $('mode');
 if (LIVE) {

@@ -42,7 +42,12 @@ function codeStep(box,o){   /* o: { phone:'+971…', onVerified(), onChangeNumbe
    ui: { codeBox (where the code step is drawn), show(codeIsShowing), verifyBtn } */
 async function provePhone(details,ui){   /* details: { name, phone:'+971…', email } */
   const already=await BUBL.auth.phone();
-  if(already!==details.phone){
+  /* showcase mode (test only): no code. Where the back end will not sign this number in that way (it is off, or the
+     number is on a venue's team), the code is asked for as always. */
+  let through=already===details.phone;
+  if(!through&&PAGE&&PAGE.showcase){const s=await BUBL.auth.showcase(details.phone);
+    if(s.ok)through=true;else if(s.code==='phone_invalid'||s.code==='offline')return Object.assign({field:'phone'},s);}
+  if(!through){
     const sent=await BUBL.auth.sendCode(details.phone);
     if(!sent.ok)return Object.assign({field:'phone'},sent);
     const ok=await new Promise(res=>{ui.show(true);const step=codeStep(ui.codeBox,{phone:details.phone,verifyBtn:ui.verifyBtn,onVerified:()=>res(true),onChangeNumber:()=>res(false)});ui.cancel=()=>{step.stop();res(false);};});

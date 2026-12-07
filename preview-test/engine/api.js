@@ -86,6 +86,14 @@
        otherwise, and the guest app, OPS and the studio can all be open on one browser as the same person (Sk, 24 Nov
        2026: signing in to OPS signed the studio out). */
     async signOut() { if (live) { try { await sb().auth.signOut({ scope: 'local' }); } catch (_) {} } },
+    /** Showcase mode only (test): signs this page in on a number with no code. The back end refuses it wherever
+        showcase mode is off, and for any number that is more than a guest; the page then asks for a code as always. */
+    async showcase(e164) {
+      if (!live) return no('demo', 'This page is a demo: nothing is sent.');
+      var r = await call('concierge-hooks', 'web/showcase-enter', { venue: cfg.venue, phone: e164 });
+      if (!r.ok) return r;
+      return (await auth.enter(r.session)) ? { ok: true } : no('unavailable', LATER);
+    },
     /** The key bubl's button carried, once. */
     takeChatKey() { var k = chatKey; chatKey = null; return k; },
     /** A sign-in handed over by bubl concierge, for the guest whose own chat the link came from (js/live-concierge.js). */
@@ -129,7 +137,7 @@
     hostView: guest('host-view'), depositOption: guest('deposit-option'), split: guest('split'), pricePoint: guest('price-point'), pricePointChange: guest('price-point-change'), pricePointRemove: guest('price-point-remove'),
     cover: guest('cover'), payItAll: guest('pay-it-all'), seatAmount: guest('seat-amount'), coverSeat: guest('cover-seat'), answerAmount: guest('answer-amount'), reminders: guest('reminders'),
     /* the card step (supabase/functions/payments) */
-    pay: function (b) { return call('payments', 'pay', b); }, payRefresh: function (b) { return call('payments', 'refresh', b); }, reset: function (b) { return call('payments', 'reset', b); },
+    pay: function (b) { return call('payments', 'pay', b); }, payTest: function (b) { return call('payments', 'pay-test', b); }, payRefresh: function (b) { return call('payments', 'refresh', b); }, reset: function (b) { return call('payments', 'reset', b); },
     payNow: function (b) { return call('payments', 'pay-now', Object.assign({ venue: cfg.venue }, b || {})); }, abandon: function (b) { return call('payments', 'abandon', b); }, payPublic: function (b) { return call('payments', 'pay-public', b); },
     payTicket: function (b) { return call('payments', 'pay-ticket', Object.assign({ venue: cfg.venue }, b || {})); },
     /* public tables (supabase/functions/public-tables) */
