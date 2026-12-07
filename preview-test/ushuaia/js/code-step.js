@@ -45,6 +45,10 @@ async function provePhone(details,ui){   /* details: { name, phone:'+971…', em
   /* showcase mode (test only): no code. Where the back end will not sign this number in that way (it is off, or the
      number is on a venue's team), the code is asked for as always. */
   let through=already===details.phone;
+  /* Opened by the showcase studio as a simulated guest: the table is that guest's, whatever number is typed, so the
+     studio's chat hears of it (Sk, 7 Dec 2026: held from the studio under his own number, bubl's messages went to his
+     real WhatsApp and the studio's chat stayed silent). The name is as typed. */
+  if(!through&&already&&BUBL.auth.isSim&&BUBL.auth.isSim())through=true;
   if(!through&&PAGE&&PAGE.showcase){const s=await BUBL.auth.showcase(details.phone);
     if(s.ok)through=true;else if(s.code==='phone_invalid'||s.code==='offline')return Object.assign({field:'phone'},s);}
   if(!through){

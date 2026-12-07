@@ -94,6 +94,8 @@
       if (!r.ok) return r;
       return (await auth.enter(r.session)) ? { ok: true } : no('unavailable', LATER);
     },
+    /** True when this page was opened by the showcase studio as one of its simulated guests. */
+    isSim() { return simGuest; },
     /** The key bubl's button carried, once. */
     takeChatKey() { var k = chatKey; chatKey = null; return k; },
     /** A sign-in handed over by bubl concierge, for the guest whose own chat the link came from (js/live-concierge.js). */

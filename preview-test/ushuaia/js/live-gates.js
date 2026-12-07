@@ -31,7 +31,12 @@ if(DEMO_PARTS.length){const st=document.createElement('style');st.id='demo-parts
     +boxes.split(',').map(s=>s+'::after').join(',')+'{'+tag+'position:absolute;top:7px;right:8px;z-index:3;pointer-events:none}'
     /* where a corner is taken (a sheet's close button, a button's own words): beside the words */
     +'#waBox::after{top:-8px}'   /* on the box's edge, clear of its own button */
-    +'#menuSheet .msh-hd h3::after,#tsMenu::after,.hn-acts [data-go="menu"]::after{'+tag+'display:inline-block;margin-left:8px;vertical-align:middle}';
+    /* Sk, 7 Dec 2026: "Move the DEMO tag in Interested off '269 for Sat 12 Dec'": on the section's upper edge, clear of its count */
+    +'.ip-int::after{top:-10px;right:0}'
+    /* Sk, 7 Dec 2026: "Keep 'Browse the menu' on one line in the table card": the button keeps its own words on one
+       line and carries no tag of its own (the menu it opens says DEMO beside its title) */
+    +'#tsMenu,#tsHold{white-space:nowrap}'
+    +'#menuSheet .msh-hd h3::after,.hn-acts [data-go="menu"]::after{'+tag+'display:inline-block;margin-left:8px;vertical-align:middle}';
   document.head.appendChild(st);}
 if(NOT_YET){const st=document.createElement('style');st.id='not-yet-css';st.textContent=Object.keys(NOT_YET).map(k=>NOT_YET[k]).join(',')+'{display:none!important}'
   +'.ip-preview .ip-claimbtn,.ip-preview .ip-claim{display:none!important}'   /* the host previewing their invitation has nothing to claim */

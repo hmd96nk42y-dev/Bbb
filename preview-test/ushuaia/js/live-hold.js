@@ -52,10 +52,12 @@ async function liveHoldCta(){
   if(!$('#ginfoModal').classList.contains('show')||_pending!==t)return;   /* the guest closed the card meanwhile */
   if(who===null)return ginfoIdle(label);                                   /* "Use a different number" */
   if(!who.ok){ginfoIdle(label);return ginfoSay(who.reason,who.field);}
-  S.guestName=who.guest.full_name;S.guestPhone=who.guest.phone_e164;S.guestEmail=who.guest.email;
+  /* the host is named as they typed it here, with a capital first letter, never by the account's saved name (Sk, 7 Dec 2026) */
+  const typed=n.replace(/\s+/g,' ').trim(),asTyped=typed?typed[0].toUpperCase()+typed.slice(1):who.guest.full_name;
+  S.guestName=asTyped;S.guestPhone=who.guest.phone_e164;S.guestEmail=who.guest.email;
   /* a table opened from a VIP link is taken on the link's own terms (live-offer.js) */
   const offer=typeof OFFER!=='undefined'&&OFFER&&OFFER.table===t.id?OFFER:null;
-  const r=offer?await BUBL.call('guest','offer-accept',{token:offer.token}):await BUBL.hold({table:t.id,service:S.ev.id,party_size:S.party,deposit_pct:RULES.depOpts[0]/100});
+  const r=offer?await BUBL.call('guest','offer-accept',{token:offer.token}):await BUBL.hold({table:t.id,service:S.ev.id,party_size:S.party,deposit_pct:RULES.depOpts[0]/100,host_name:asTyped});
   if(offer&&!r.ok){ginfoIdle(label);
     /* the number they confirmed is not the one the link was sent to: Sk's own screen (live-offer.js) */
     if(r.code==='offer_not_yours'){const again=await BUBL.call('guest','offer',{token:offer.token});return offerNotYours(offer.token,again.ok&&again.status==='not_yours'?again:{venue:offer.view.venue,service:offer.view.service});}
