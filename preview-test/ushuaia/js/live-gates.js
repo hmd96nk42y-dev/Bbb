@@ -30,6 +30,7 @@ if(DEMO_PARTS.length){const st=document.createElement('style');st.id='demo-parts
   st.textContent=':where('+boxes+'){position:relative}'
     +boxes.split(',').map(s=>s+'::after').join(',')+'{'+tag+'position:absolute;top:7px;right:8px;z-index:3;pointer-events:none}'
     /* where a corner is taken (a sheet's close button, a button's own words): beside the words */
+    +'#waBox::after{top:-8px}'   /* on the box's edge, clear of its own button */
     +'#menuSheet .msh-hd h3::after,#tsMenu::after,.hn-acts [data-go="menu"]::after{'+tag+'display:inline-block;margin-left:8px;vertical-align:middle}';
   document.head.appendChild(st);}
 if(NOT_YET){const st=document.createElement('style');st.id='not-yet-css';st.textContent=Object.keys(NOT_YET).map(k=>NOT_YET[k]).join(',')+'{display:none!important}'
