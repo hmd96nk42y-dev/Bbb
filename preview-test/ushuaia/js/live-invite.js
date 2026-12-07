@@ -213,6 +213,9 @@ function ipDepRenderLive(box){
   else if(paid)box.innerHTML=`<div class="ipd ok"><b>Your part is ${s.card==='charged'?'paid':'held'}</b><span>${AED(s.share_minor)} toward the table's deposit. ${s.card==='charged'?'Your spot is locked.':'Your card is held, not charged, until the table is secured.'}</span>${qr}</div>`;
   else if(owes>0)box.innerHTML=`<div class="ipd"><small>Your part of the deposit</small><b>${AED(owes)}</b>${feeOk(s.fee_minor)?`<span>Plus a ${AED(s.fee_minor)} booking fee.</span>`:''}<span class="ipd-t" id="ipdT">Due in ${hms(holdLeft())}, or the spot is released</span><button type="button" class="ip-btn ipd-go">Pay your part</button></div>`;
   else if(ok)box.innerHTML=`<div class="ipd ok"><b>${host} covered the deposit</b><span>Nothing for you to pay. Your spot is locked.</span>${qr}</div>`;
+  /* the whole deposit is assigned and this place carries none of it: the host covers it (Sk's retest, 7 Dec 2026:
+     after "the rest are free" a guest on the table's own link was told "Not split yet") */
+  else if(v.deposit_assigned)box.innerHTML=`<div class="ipd ok"><b>${host} covers your place</b><span>Nothing for you to pay. Your entry QR appears here once the table is confirmed.</span></div>`;
   else if(v.own_link)box.innerHTML=`<div class="ipd soft"><small>Your part of the deposit</small><b>Not split yet</b><span>${host} hasn’t split the table’s deposit yet. Your part shows up right here, on this invite, the moment they do.</span></div>`;
   else box.innerHTML=`<div class="ipd soft"><small>Your part of the deposit</small><b>Nothing to pay</b><span>${host} sent you an invite link: you join free. Your entry QR appears here once the table is confirmed.</span></div>`;
 }
@@ -299,7 +302,7 @@ function ccWire(cc,tel){
    connected), or no table name to put in the message: no button. */
 let _bublLine=null;
 function bublLine(){
-  return _bublLine||(_bublLine=BUBL.call('concierge-hooks','web/line',{}).then(r=>r&&r.ok&&typeof r.number==='string'&&/^[0-9]{6,20}$/.test(r.number)?r.number:null,()=>null)
+  return _bublLine||(_bublLine=BUBL.call('concierge-hooks','web/line',{venue:BUBL.venueSlug}).then(r=>r&&r.ok&&typeof r.number==='string'&&/^[0-9]{6,20}$/.test(r.number)?r.number:null,()=>null)
     .then(n=>{if(!n)_bublLine=null;return n;}));
 }
 function guestUpdatesButton(R){
