@@ -26,7 +26,7 @@ async function openGuestLinkNow(){
   onlyInvitedNight(ev);
   if(v.your_seat){const me=await BUBL.me();if(me.ok&&me.guest){GUEST.me=me.guest.full_name.split(' ')[0];window.__ipClaimed=true;window.__ipName=GUEST.me;const mine=(me.bookings||[]).find(b=>b.my_seat&&b.my_seat.seat_no===v.your_seat.seat_no&&b.table.key===v.table.key);GUEST.booking=mine||null;GUEST.bookingId=mine?mine.booking_id:null;}}
   S.holdUntil=v.hold_expires_at?Date.parse(v.hold_expires_at):0;
-  window.openInvitePreview();guestIntro();guestTiles();
+  window.openInvitePreview();guestIntro();guestTiles();showcaseContinue();
   if(GUEST.me){try{guestOwnPlace();}catch(_){}setTimeout(guestClaimedView,0);}
   return true;
 }
@@ -72,6 +72,8 @@ function wireFormLive(I,ip){
   let busy=false;
   /* showcase mode (test only): no code is sent, so the button says what it does, in the words of Sk's own second step */
   const SEND=PAGE.showcase?'Claim my spot':'Send code';q('.ip-send').textContent=SEND;
+  /* (Sk, 7 Dec 2026) and the line under it does not speak of a code that is not sent */
+  if(PAGE.showcase){const fine=q('.ip-fine');if(fine)fine.textContent='Your number and email are only used for this reservation.';}
   q('.ip-s1').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
     const nm=q('.ip-name').value.trim().replace(/\s+/g,' '),em=q('.ip-em').value.trim(),ph=BUBL.phone.parse(q('.ip-tel').value,q('.ip-cc').value);
     if(nm.length<2){e1.innerHTML=`Add your name so <em>${esc(I.first)}</em> knows who's coming.`;q('.ip-name').classList.add('bad');q('.ip-name').focus();return;}
@@ -101,7 +103,16 @@ function wireFormLive(I,ip){
     if(!r.ok){back();return say(r.field==='full_name'?NAME_BLOCKED:(LINK_SAYS[r.code]||r.reason),r.field==='full_name'?q('.ip-name'):r.field==='email'?q('.ip-em'):null);}
     const me=await BUBL.me();GUEST.me=(me.ok&&me.guest?me.guest.full_name:nm).split(' ')[0];
     GUEST.bookingId=r.booking_id;GUEST.seat={seat_no:r.seat_no,share_minor:r.share_minor,paid_minor:r.paid_minor,card:null,requested_minor:null};
+    /* Sk, 7 Dec 2026: "Claiming and paying are one step. The guest fills in name, number and email, taps once, and
+       lands straight on the pay sheet: their part plus the fee… If they close the pay sheet, their seat is reserved
+       but unpaid, and they see 'Pay your part' with the countdown. Free seats (AED 0) just claim, with no pay sheet."
+       The card step is asked for while the button still says it is working, so the pay sheet comes up together with
+       the guest's own place behind it, never after a screen in between. */
+    const owes=Number(r.share_minor)>Number(r.paid_minor);
+    const pay=owes?await BUBL.pay({booking_id:r.booking_id}):null;
+    if(!R.isConnected)return;
     await guestRefresh();ip.named(GUEST.me);guestClaimedView();
+    if(pay&&pay.ok)openPayLive(pay,{title:'Your part of the deposit',sub:`${GUEST.view.table.name}, ${S.ev.short}`,held:true,testTap:{booking_id:r.booking_id},onDone:()=>guestRefresh(),onCancel:()=>guestRefresh()});
   });
 }
 /* Sk, 7 Dec 2026: "Only the invited event. The invitation shows only the night the guest is invited to. No other
@@ -132,6 +143,16 @@ function guestTiles(){
   /* after the build's own handler has opened its sheet: the bottle list alone, to read, and said to be a demo */
   menu.addEventListener('click',()=>setTimeout(bottlesOnly,0));
 }
+/* Sk, 7 Dec 2026: "'Continue' after claiming goes to the guest's own seat: menu and pre-orders with DEMO. It must not
+   go to the venue's front page, where 'Access your experience' and Buy tickets show." In showcase mode, Continue on a
+   seat that still owes its part opens the pay sheet; on a seat that owes nothing it opens the build's whole menu (with
+   its pre-orders, labelled DEMO) over the guest's own place, which stays where it is behind it. */
+function showcaseContinue(){if(!PAGE.showcase||window.__scContinue)return;window.__scContinue=true;const asBuilt=window.ipGuestNext;
+  window.ipGuestNext=function(){
+    const s=window.GUEST&&GUEST.seat;
+    if(s&&!s.card&&Number(s.share_minor)>Number(s.paid_minor))return ipPayPartLive();
+    try{const sh=document.getElementById('menuSheet');sh.classList.remove('bottles-only');const h=sh.querySelector('.msh-hd h3');if(h)h.textContent='Menu';openMenu('Bottles');}
+    catch(_){if(asBuilt)asBuilt();}};}
 /* opened any other way (the page's own Menu tile, a table's "Browse the menu"), the sheet is the build's whole menu */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#menuBtn,#tsMenu,.hn-acts [data-go="menu"],#msPre');if(!b)return;
   const sh=document.getElementById('menuSheet');if(!sh||!sh.classList.contains('bottles-only'))return;
