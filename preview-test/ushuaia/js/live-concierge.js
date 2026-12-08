@@ -241,9 +241,13 @@ function showLit(){
    themselves in that moment has chosen, and nothing more is proposed. */
 function proposed(){const open=litIds().map(T).filter(t=>t&&(!S.party||fits(t,S.party))),sec=litSection();return open.find(t=>t.id===want.pick)||open.find(t=>t.sec===sec)||open[0]||null;}
 function propose(){
-  return;   /* no table is picked for the guest and no sheet opens before they choose (Sk, 8 Dec 2026); what follows is kept for the record */
-  const t=proposed();if(!t||S.boothId||!litNow())return;
-  dollPost({cmd:'focus',zone:t.sec});
+  /* Sk, 8 Dec 2026, 14:05: "The chat's 'Open the venue' no longer opens the picked table's sheet; the host has to tap
+     the section, then the table. Restore it." So: a table the guest picked in the chat (its link names that table)
+     is selected on the page and its sheet opens, as before. The venue is still not moved in on its section, and where
+     bubl's link names no table (only a kind of table) nothing is picked for the guest and no sheet opens: his note of
+     that morning stands for those. */
+  if(!want.pick||want.pick==='1')return;
+  const t=proposed();if(!t||t.id!==want.pick||S.boothId||!litNow())return;
   const still=()=>!S.boothId&&litNow()&&!S.pick;
   if(!still())return;
   /* The venue view answers a selection by opening the table's sheet at once. For the proposed table that answer

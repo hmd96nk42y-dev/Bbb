@@ -168,13 +168,51 @@ if(typeof ppCard==='function'){
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('#hnDep button.dep-custom');if(!b||!LIVE||!MINE.id||!MINE.view)return;
   const bk=MINE.view.booking,left=(bk.left_to_assign_minor||0)+(MINE.owes||0);
-  if(left>=ppStep()||DEP.how==='links')return;   /* there is something to set: the sheet opens as built */
+  if(left>=ppStep()||DEP.how==='links'){splitEditing(true);return;}   /* there is something to set: the sheet opens as built */
   e.preventDefault();e.stopImmediatePropagation();
   if(hostBusy)return;
   if((bk.paid_minor||0)>0){toast('A part is already paid. Tap Reset first, then set the split again.');return;}
   hostBusy=true;
-  try{const r=await BUBL.reset({booking_id:MINE.id});if(!r.ok){toast(r.reason);return;}
+  try{await splitEditing(true);   /* said before the split is taken back, so the chat is not told of that either */
+    const r=await BUBL.reset({booking_id:MINE.id});if(!r.ok){toast(r.reason);return;}
     DEP.links=[];await hostSync();}
   finally{hostBusy=false;}
   try{openDepSplit();}catch(_){}
 },true);
+
+/* Sk, 8 Dec 2026, 14:05: "Tapping 'Custom split' immediately sends the host 'The shares… were changed…' with a free
+   link, before anything is set. Send nothing until the host confirms the new split, then send one message with the
+   final links." The page tells the back end when the host opens "Custom split" and when its sheet has closed (Done,
+   Close, or any other way). In between, the chat says nothing of the shares; at the end it gives the links once, as
+   they then stand. Nothing is added to the sheet. */
+let splitEdit=null;   /* the booking whose split is being set, while its sheet is open */
+async function splitEditing(on){
+  if(!MINE.id)return;
+  if(on){splitEdit=MINE.id;try{await BUBL.call('guest','split-edit',{booking_id:MINE.id,on:true});}catch(_){}return;}
+  const id=splitEdit;splitEdit=null;if(!id)return;
+  try{await BUBL.call('guest','split-edit',{booking_id:id,on:false});}catch(_){}
+}
+setInterval(()=>{if(!splitEdit||hostBusy)return;const sh=document.getElementById('depSheet');
+  if(!sh||!sh.classList.contains('show'))splitEditing(false);},700);
+
+/* "In Custom split, '+' on guests silently does nothing when all 7 places are used. Say so." The build switches that
+   "+" off; a switched-off button cannot be tapped at all, so the page leaves it tappable, looking exactly as it did,
+   and a tap says why nothing more can be added. */
+if(typeof ppRender==='function'){
+  const renderAsBuilt=ppRender;
+  ppRender=function(){
+    const r=renderAsBuilt.apply(this,arguments);
+    try{document.querySelectorAll('#dsBody .pp-cp[disabled]').forEach(b=>{const o=getComputedStyle(b);
+      b.style.opacity=o.opacity;b.style.color=o.color;b.style.borderColor=o.borderColor;b.style.background=o.background;
+      b.disabled=false;b.setAttribute('aria-disabled','true');b.dataset.off='1';});}catch(_){}
+    return r;
+  };
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('#dsBody .pp-cp');if(!b)return;
+    /* (where every place is used the build leaves this "+" on and simply adds nothing: that tap is answered too) */
+    const i=+b.dataset.i,seats=ppSeats(),room=seats-ppUsedSeats(i)-(DEP.links[i]?DEP.links[i].n:0);
+    if(room>0&&b.dataset.off!=='1')return;   /* there is room: the build adds the guest */
+    e.preventDefault();e.stopImmediatePropagation();
+    toast(room<=0?`All ${seats} places are set: take one from another link first.`:'That would be more than the deposit: lower the amount first.');
+  },true);
+}

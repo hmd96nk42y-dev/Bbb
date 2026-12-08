@@ -9,7 +9,7 @@
 if(LIVE&&PAGE.showcase){try{MENU.forEach(c=>c.d.forEach(d=>{d.pr*=UNIT;if(d.at)d.at*=UNIT;}));}catch(_){}}
 window.GUEST=null;   /* { token, view (what the link shows), me (my first name once I have a seat), seat (my seat) } */
 function guestsButMe(v){const a=(v.guests||[]).slice();if(GUEST&&GUEST.me){const i=a.indexOf(GUEST.me);if(i>-1)a.splice(i,1);}return a;}
-const LINK_SAYS={ended:'This invitation has ended.',inactive:'This link is no longer active. Ask your host for the new one.',full:'Every seat on this link has been claimed.',not_confirmed_yet:'This table is not confirmed yet. Try again in a moment.',link_invalid:'This link is not one we know. Check it with your host.'};
+const LINK_SAYS={link_not_set:'This link has no place set for you yet. Ask your host for the link meant for you.',ended:'This invitation has ended.',inactive:'This link is no longer active. Ask your host for the new one.',full:'Every seat on this link has been claimed.',not_confirmed_yet:'This table is not confirmed yet. Try again in a moment.',link_invalid:'This link is not one we know. Check it with your host.'};
 
 /* the page was opened from a link (…/?i=<token>): show that invitation. → true if there was a link to show */
 /* (the shell keeps a page opened from a link behind its loader until the invitation is up, or until this says the
@@ -27,14 +27,17 @@ async function openGuestLinkNow(){
      it's Toufic's and to ask James for their own link)". A link made for one named guest, whose place is taken, opened
      by anyone who does not hold that place: it says whose it is. The guest it was made for, on another phone, taps
      "This is my invitation" and goes on as before (the claim form knows them by their number). */
-  if(v.status==='full'&&!v.your_seat&&typeof v.for_name==='string'&&v.for_name.trim()&&!window.__linkMine){
-    const whose=v.for_name.trim().split(/\s+/)[0],host=(v.host_name||'').trim().split(/\s+/)[0];
+  /* Sk, 8 Dec 2026, 14:05: "Two free links are live… only the links on the page may be valid." The same page is
+     shown for any link with no place left (a free link whose places are all taken, the table's own link once its
+     places went onto price points), so a link that gives no place never looks as if it does. */
+  if(v.status==='full'&&!v.your_seat&&!window.__linkMine){
+    const whose=typeof v.for_name==='string'?v.for_name.trim().split(/\s+/)[0]:'',host=(v.host_name||'').trim().split(/\s+/)[0];
     const askHost=host?`Ask ${host} for a link of your own.`:'Ask your host for a link of your own.';
     /* Sk, 7 Dec 2026, 23:15: "'This is my invitation' just reopens it with 'every seat claimed', so the real guest on
        a new phone can't get back in." It now asks for the number the place was taken with. In showcase mode that
        number signs this phone in with no code (as claiming does), and the link then opens on the guest's own place;
        a number that does not hold the place is told so. Outside showcase mode it opens the invitation as before. */
-    linkStop(window.__linkNotYours?'That number does not hold this place.':`This invitation is ${whose}’s.`,askHost,
+    linkStop(window.__linkNotYours?(whose?'That number does not hold this place.':'That number holds no place on this invitation.'):whose?`This invitation is ${whose}’s.`:'Every place on this invitation is taken.',askHost,
       PAGE.showcase?{label:'This is my invitation',ask:'The mobile number you claimed it with',go:'Open my place',
         act:async(text,say)=>{const ph=BUBL.phone.parse(text);if(!ph.ok){say(ph.reason);return false;}
           const s=await BUBL.auth.showcase(ph.e164);if(!s.ok){say(s.reason||'That did not work just now. Please try again.');return false;}
@@ -417,3 +420,23 @@ function linkStop(title,sub,more){
     });o.appendChild(b);}
   document.body.appendChild(o);
 }
+
+/* Sk, 8 Dec 2026, 14:05: "on my browser the envelope took 20–30 s and a dead link about 30 s on the spinner." A page
+   opened from an invitation link was loading the venue in 3D twice at the same moment: once for the venue's own page
+   behind the invitation, which the guest does not see yet, and once for the invitation's own view. On a phone that is
+   the heaviest thing the page does. The page's own venue view now waits: it is loaded when the invitation is closed
+   (or straight away if the link turned out to open nothing but the page). A dead link, which shows its own page,
+   never loads it. Any other address loads the venue at once, as built. */
+(function(){
+  let byLink=false;try{byLink=!!new URLSearchParams(location.search).get('i');}catch(_){}
+  if(!LIVE||!byLink||typeof renderRoom!=='function')return;
+  const roomAsBuilt=renderRoom;let held=true,asked=null,seen=false;
+  renderRoom=function(){if(held){asked=arguments;return;}return roomAsBuilt.apply(this,arguments);};
+  const go=()=>{if(!held)return;held=false;clearInterval(t);if(asked)try{roomAsBuilt.apply(window,asked);}catch(_){}};
+  const t=setInterval(()=>{
+    const up=!!document.getElementById('ipv'),stopped=!!document.getElementById('linkStop');
+    if(up){seen=true;return;}
+    if(stopped)return;                       /* a link that opens nothing: its own page is all there is to see */
+    if(seen||window.__linkDone)go();         /* the invitation was closed, or there was none after all */
+  },300);
+})();
