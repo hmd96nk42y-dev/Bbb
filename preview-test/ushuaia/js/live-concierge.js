@@ -146,7 +146,14 @@ let suggId=null;
    the moment the table is pointed out (the team helper's suggested table; the host's table on an invitation), and never
    again: where the guest takes the venue after that is theirs. The section is the page's own (T(id).sec). Nothing is
    drawn over the venue. */
-function moveIn(post,id){try{const t=id&&T(id);if(t&&t.sec)post({cmd:'focus',zone:t.sec});}catch(_){}}
+/* Sk, 8 Dec 2026: "when the venue is shown at any circumstance it is never zoomed in… the entire point is for it to
+   show compared to the rest of the venue so zooming in to the area removes the point… and it opens the ui of table
+   info before i even choose the table in the section that is terrible." This replaces his rules of 24 and 30 Nov
+   (open on the lit section's plan; move in on a table pointed out) and of 23 Nov (propose one table with its sheet
+   open). From here the page never moves the venue view in on a section and never opens a table's sheet by itself:
+   the venue opens whole, as the view itself opens, the tables bubl spoke of glow in their own colours, and the
+   guest taps the one they want. Zooming is only ever the guest's own doing, in the venue view. */
+function moveIn(){}
 /* The invitation has its own venue view. It says which table is the host's when the view first speaks; the view is
    moved in on that table's section right after, once. If the view has to be loaded again (the phone dropped it) after
    the guest has touched it, it is left as it loads. */
@@ -180,6 +187,10 @@ function pickGreen(){try{const w=dollFrame.contentWindow;return typeof w.TONE_SE
 function seatsNow(){const m=litNow()?litColours():{},g=suggId&&pickGreen();if(g)m[suggId]=g;return Object.assign(m,seatsAsSent);}
 window.dollPost=function(m){
   plainPick();
+  /* the page never asks the venue view to move in on one section, whichever part of the page asks (the budget search,
+     the team helper, a returning guest's view): only "all sections" is passed on. A guest who taps a section inside
+     the venue view still moves in, as built: that is theirs to do (Sk, 8 Dec 2026). */
+  if(m&&m.cmd==='focus'&&m.zone!=='all')return;
   if(m&&m.cmd==='suggest'){const was=suggId;suggId=m.id||null;const r=postAsBuilt.call(this,m);postAsBuilt.call(this,{cmd:'social',map:seatsNow()});[0,60,250,800].forEach(ms=>setTimeout(plainPick,ms));
     if(suggId&&suggId!==was)moveIn(m2=>postAsBuilt.call(this,m2),suggId);return r;}
   if(m&&m.cmd==='social'){seatsAsSent=m.map||{};if(litNow())coloured=true;if(litNow()||suggId)m=Object.assign({},m,{map:seatsNow()});}
@@ -220,9 +231,8 @@ function toVenue(){const a=$('#app'),rc=$('#roomCanvas');if(a&&rc){const top=Mat
 /* the venue view has loaded: the page is put on the venue once more, and again when what loads after it has arrived */
 function settle(){[0,700,1800,3500].forEach(ms=>setTimeout(()=>{if(!S.boothId&&!S.tixMode&&!moved())toVenue();},ms));}
 function showLit(){
-  const sec=litSection();if(!sec)return;
-  S.view='top';paintVtog();dollPost({cmd:'setView',view:'top'});dollPost({cmd:'focus',zone:sec});
-  settle();
+  if(!litSection())return;
+  settle();   /* the page is put on the venue; the view stays whole (Sk, 8 Dec 2026) */
 }
 /* The table proposed: the one named if it is still open, or the first open one of the lit kind that fits the party.
    It is shown the way the build's own helper shows a table it found: the venue goes to its section, then the table
@@ -231,6 +241,7 @@ function showLit(){
    themselves in that moment has chosen, and nothing more is proposed. */
 function proposed(){const open=litIds().map(T).filter(t=>t&&(!S.party||fits(t,S.party))),sec=litSection();return open.find(t=>t.id===want.pick)||open.find(t=>t.sec===sec)||open[0]||null;}
 function propose(){
+  return;   /* no table is picked for the guest and no sheet opens before they choose (Sk, 8 Dec 2026); what follows is kept for the record */
   const t=proposed();if(!t||S.boothId||!litNow())return;
   dollPost({cmd:'focus',zone:t.sec});
   const still=()=>!S.boothId&&litNow()&&!S.pick;
@@ -257,7 +268,7 @@ function fromChat(){
   if(want.n>=2&&want.n<=16&&!S.party){S.party=want.n;$$('.ppill').forEach(p=>p.classList.toggle('sel',p.textContent===String(want.n)));setLbl('#pkParty',String(want.n));if(window.paintGuests)paintGuests();}
   if(want.tier&&TIERS[want.tier]&&!TIERS[want.tier].req)lit=want.tier;
   afterPick();
-  if(lit){S.view='top';paintVtog();dollPost({cmd:'setView',view:'top'});}   /* the plan from the first frame: the venue never shows one way first and then turns */
+  /* (until 8 Dec 2026 the venue was turned to the plan here; it now opens as the view itself opens, whole) */
   /* the page goes to the venue at once, while the venue view is still loading: the guest is never left at the top */
   /* and again as the parts of the page above the venue arrive and push it down, for as long as the guest has not
      scrolled the page themselves */
