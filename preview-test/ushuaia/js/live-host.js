@@ -158,3 +158,23 @@ if(typeof ppCard==='function'){
       return i<DEP.links.length?p+`<em>${DEP.links[i].forName?'For '+esc(DEP.links[i].forName):DEP.links[i].rest?'Your guests':'Invite link'}</em>`:p;}).join('');
   };
 }
+
+/* Sk, 8 Dec 2026: "custom split doesn't work in venue UX, buttons do not increase or decrease." In showcase mode the
+   deposit is split evenly the moment the table is held, so when "Custom split" was opened nothing was left to assign,
+   and every "+" was pulled straight back to nought. Opening "Custom split" on a deposit that is already shared out
+   now takes the split back first (the back end's own Reset, exactly as the card's Reset button does), so the whole
+   deposit is there to set. Where a guest has already paid a part, nothing is taken back by itself: the host is told
+   to use Reset, which says what it cancels. */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('#hnDep button.dep-custom');if(!b||!LIVE||!MINE.id||!MINE.view)return;
+  const bk=MINE.view.booking,left=(bk.left_to_assign_minor||0)+(MINE.owes||0);
+  if(left>=ppStep()||DEP.how==='links')return;   /* there is something to set: the sheet opens as built */
+  e.preventDefault();e.stopImmediatePropagation();
+  if(hostBusy)return;
+  if((bk.paid_minor||0)>0){toast('A part is already paid. Tap Reset first, then set the split again.');return;}
+  hostBusy=true;
+  try{const r=await BUBL.reset({booking_id:MINE.id});if(!r.ok){toast(r.reason);return;}
+    DEP.links=[];await hostSync();}
+  finally{hostBusy=false;}
+  try{openDepSplit();}catch(_){}
+},true);

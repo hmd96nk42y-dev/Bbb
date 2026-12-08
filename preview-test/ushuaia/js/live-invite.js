@@ -45,7 +45,7 @@ async function openGuestLinkNow(){
   GUEST={token,view:v,me:null,seat:v.your_seat||null};
   if(S.ev!==ev){applyEvent(ev);buildEvents();setLbl('#pkDate',ev.short);}
   onlyInvitedNight(ev);
-  if(v.your_seat){const me=await BUBL.me();if(me.ok&&me.guest){GUEST.me=me.guest.full_name.split(' ')[0];window.__ipClaimed=true;window.__ipName=GUEST.me;const mine=(me.bookings||[]).find(b=>b.my_seat&&b.my_seat.seat_no===v.your_seat.seat_no&&b.table.key===v.table.key);GUEST.booking=mine||null;GUEST.bookingId=mine?mine.booking_id:null;}}
+  if(v.your_seat){const me=await BUBL.me();if(me.ok&&me.guest){GUEST.me=(typeof v.your_name==='string'&&v.your_name.trim()?v.your_name.trim():me.guest.full_name).split(' ')[0];window.__ipClaimed=true;window.__ipName=GUEST.me;const mine=(me.bookings||[]).find(b=>b.my_seat&&b.my_seat.seat_no===v.your_seat.seat_no&&b.table.key===v.table.key);GUEST.booking=mine||null;GUEST.bookingId=mine?mine.booking_id:null;}}
   S.holdUntil=v.hold_expires_at?Date.parse(v.hold_expires_at):0;
   window.openInvitePreview();guestIntro();guestTiles();showcaseContinue();
   if(GUEST.me){try{guestOwnPlace();}catch(_){}setTimeout(guestClaimedView,0);}
@@ -126,7 +126,9 @@ function wireFormLive(I,ip){
     /* Sk's retest, 7 Dec 2026: "'Claiming…' ~15 s". Once the seat is the guest's, the page asked three things one
        after the other (who the guest is, the card step, the table as it now stands). The first and third are now
        asked while the card step is being made, so the wait is the longest of them, not their sum. */
-    const seen=BUBL.me().then(me=>{GUEST.me=(me.ok&&me.guest?me.guest.full_name:nm).split(' ')[0];return guestRefresh();});
+    /* the guest is named as they typed it here, with a capital first letter, never by the account's saved name (Sk, 8 Dec 2026) */
+    GUEST.me=(nm[0].toUpperCase()+nm.slice(1)).split(' ')[0];
+    const seen=guestRefresh();
     /* Sk, 7 Dec 2026: "Claiming and paying are one step. The guest fills in name, number and email, taps once, and
        lands straight on the pay sheet: their part plus the fee… If they close the pay sheet, their seat is reserved
        but unpaid, and they see 'Pay your part' with the countdown. Free seats (AED 0) just claim, with no pay sheet."
